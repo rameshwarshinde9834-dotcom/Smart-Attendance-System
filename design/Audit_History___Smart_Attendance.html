@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>System Audit &amp; Correction History - College Attendance Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#003120",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#004a32",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#dce1ff",
+            "surface-dim": "#d8dadc",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-secondary-fixed": "#131b2e",
+            "surface-container": "#eceef0",
+            "on-secondary-fixed-variant": "#3f465c",
+            "surface-container-high": "#e6e8ea",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eff1f3",
+            "inverse-surface": "#2d3133",
+            "surface-variant": "#e0e3e5",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-primary-container": "#90a8ff",
+            "outline": "#757682",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-primary-fixed": "#00164e",
+            "surface": "#f7f9fb",
+            "surface-tint": "#4059aa",
+            "on-secondary-container": "#5c647a",
+            "secondary": "#565e74",
+            "on-surface": "#191c1e",
+            "secondary-fixed": "#dae2fd",
+            "surface-bright": "#f7f9fb",
+            "on-surface-variant": "#444651",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#4ac08f",
+            "on-primary-fixed-variant": "#264191",
+            "on-error": "#ffffff",
+            "primary-container": "#1e3a8a",
+            "on-background": "#191c1e",
+            "outline-variant": "#c5c5d3",
+            "secondary-container": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#e0e3e5",
+            "background": "#f7f9fb",
+            "secondary-fixed-dim": "#bec6e0",
+            "tertiary-fixed": "#85f8c4",
+            "primary": "#00236f",
+            "surface-container-low": "#f2f4f6",
+            "inverse-primary": "#b6c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-full p-4 fixed left-0 top-0 z-40 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant" id="sideNav">
+<!-- Header -->
+<div class="flex items-center gap-3 px-2 py-3 mb-6">
+<div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+<img alt="Institution Logo" class="w-10 h-10 rounded-lg object-cover" data-alt="Minimalist institutional university crest logo in crisp white and deep navy blue, flat vector corporate style, clean geometric shield with open book motif on a solid navy background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA46aMQS3xZhKQo3hcIhvpX44CbsXOrC0zmEYxgmiaSb60PZHglarV2MNFPcftWECDeYH-kPWQc8QmqBSAVrohLyNvQAYUyAJgXn9cY5DVnXqDNpygVg2WcxEwkeQo-TJT1IYchh6xy28a2O24FHqkjMMghSgFw4P5WYWWs_CTIYhKQSwNMiCfjfsVZnUgyW2k5XvxxvLasYU20I1XQUzNeWAevSSAurYrdSkTobbI"/>
+</div>
+<div class="min-w-0">
+<div class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary truncate">Admin Portal</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">University Campus</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">school</span>
+<span>Classes</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Students</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span>Faculty</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container font-medium rounded-lg transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">history</span>
+<span>Audit Logs</span>
+</a>
+</nav>
+<!-- CTA & Footer Tabs -->
+<div class="pt-4 mt-4 border-t border-outline-variant space-y-2">
+<button class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:text-primary transition-colors duration-150 font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>System Settings</span>
+</button>
+<div class="pt-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">support</span>
+<span>Help &amp; Support</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Logout</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="md:pl-64 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 bg-surface dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full px-4 md:px-8 py-3 max-w-7xl mx-auto gap-4">
+<!-- Left: Brand & Search -->
+<div class="flex items-center gap-6 flex-1 min-w-0">
+<button class="md:hidden p-2 rounded-lg text-on-surface-variant hover:bg-surface-variant" id="mobileMenuBtn" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<a class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight whitespace-nowrap" href="#">
+            College Attendance Platform
+          </a>
+<div class="hidden lg:flex items-center relative max-w-xs w-full">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Quick search logs, actors, IDs..." type="text"/>
+</div>
+</div>
+<!-- Center/Right: Navigation Links -->
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md" href="#">Dashboard</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md" href="#">Attendance</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md" href="#">Reports</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md" href="#">Settings</a>
+</nav>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:text-primary transition-all duration-150 font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Report</span>
+</button>
+<button aria-label="notifications" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button aria-label="help" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+<img alt="User Profile Avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="Professional headshot portrait of a university registrar administrator in business attire, soft neutral light-mode office background, crisp natural lighting, trustworthy corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcSjKUPtSvBp8USDe9yXFs40lpzcXYYzKtjUslfRf1nXvCFzbQHas_zVtphAZUPyDO5Rr8AzcmJSKgRp0aF-1ei9BXNve9UVfGZzE4q0er5GJ22QZMyT-qx5cHJJWkqx5O6wylIGd9a7LWOR4vXTDMrJxYotEpGOf8PfSnDuCMaXocd1V8DxO6-V-659aXAYZyMZoDhyRk9_UCkGBo5bu9bnXgp1Xo5ucjcbyQmxo"/>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div class="space-y-1">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+<span>Immutable Ledger • Append-Only</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface">System Audit &amp; Correction History</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Chronological, tamper-evident record of all attendance overrides, faculty status changes, and roster imports.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors duration-150 font-label-md text-label-md" id="exportAuditBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export Audit Log</span>
+</button>
+</div>
+</div>
+<!-- Summary Metrics Bento Strip -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Total Audit Events (30d)</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1">1,428</p>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed-variant mt-1">100% integrity verified</p>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-low text-primary">
+<span class="material-symbols-outlined text-[20px]">fact_check</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Attendance Corrections</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1">842</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Medical &amp; academic excuses</p>
+</div>
+<div class="p-2 rounded-lg bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-[20px]">edit_calendar</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Role &amp; Access Changes</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1">39</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Privileged permission updates</p>
+</div>
+<div class="p-2 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Roster &amp; Faculty Updates</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1">547</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">SIS syncs &amp; deactivations</p>
+</div>
+<div class="p-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[20px]">sync_alt</span>
+</div>
+</div>
+</section>
+<!-- Filter Bar -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+<!-- Date Range -->
+<div class="md:col-span-3 space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant" for="dateRangeFilter">Date Range</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">calendar_today</span>
+<select class="w-full pl-9 pr-8 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="dateRangeFilter">
+<option value="7d">Last 7 Days</option>
+<option selected="" value="30d">Last 30 Days</option>
+<option value="90d">Current Semester (Fall 2025)</option>
+<option value="all">All Time</option>
+</select>
+</div>
+</div>
+<!-- Actor -->
+<div class="md:col-span-4 space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant" for="actorFilter">Actor (Name or Role)</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">person_search</span>
+<input class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="actorFilter" placeholder="Filter by actor name or role..." type="text"/>
+</div>
+</div>
+<!-- Action Type -->
+<div class="md:col-span-3 space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant" for="actionTypeFilter">Action Type</label>
+<select class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="actionTypeFilter">
+<option value="all">All Action Types</option>
+<option value="Attendance Corrected">Attendance Corrected</option>
+<option value="Faculty Deactivated">Faculty Deactivated</option>
+<option value="Roster Imported">Roster Imported</option>
+<option value="Role Changed">Role Changed</option>
+</select>
+</div>
+<!-- Reset Button -->
+<div class="md:col-span-2 flex justify-end">
+<button class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-md text-label-md" id="resetFiltersBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">restart_alt</span>
+<span>Reset</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Append-Only Audit Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-4 py-3 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">lock</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Append-Only Audit Ledger</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="rowCountBadge">Showing 6 of 6 entries</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low">
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Timestamp (UTC)</th>
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Actor (Name &amp; Role)</th>
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Action</th>
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Target Entity</th>
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">Before / After Summary</th>
+<th class="px-4 py-3 font-label-sm text-label-sm text-on-surface-variant">Mandatory Reason</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="auditTableBody">
+<!-- Row 1 -->
+<tr class="audit-row hover:bg-surface-container-low transition-colors" data-action="Attendance Corrected" data-actor="dr. elena rostova registrar">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-24 14:32:18</div>
+<div>ID: AUD-98421</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">Dr. Elena Rostova</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">University Registrar</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">edit_calendar</span>
+                    Attendance Corrected
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">CS-301 • Marcus Vance</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Student ID: STU-4092</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container">Absent</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">Excused</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  Medical leave certificate verified
+                </td>
+</tr>
+<!-- Row 2 -->
+<tr class="audit-row bg-surface-container-low/50 hover:bg-surface-container-low transition-colors" data-action="Faculty Deactivated" data-actor="marcus chen system admin">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-24 11:05:44</div>
+<div>ID: AUD-98419</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">Marcus Chen</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">System Administrator</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">person_off</span>
+                    Faculty Deactivated
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Prof. Arthur Pendelton</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Faculty ID: FAC-1184</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">Active</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container">Deactivated</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  Sabbatical leave effective Spring 2025
+                </td>
+</tr>
+<!-- Row 3 -->
+<tr class="audit-row hover:bg-surface-container-low transition-colors" data-action="Roster Imported" data-actor="sis automated sync service">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-23 23:00:02</div>
+<div>ID: AUD-98405</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">SIS Automated Sync</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Service Account</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">upload_file</span>
+                    Roster Imported
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">BIO-204 • Section B</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Batch: SIS-2025-0223</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">38 Enrolled</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">42 Enrolled</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  Scheduled nightly add/drop synchronization
+                </td>
+</tr>
+<!-- Row 4 -->
+<tr class="audit-row bg-surface-container-low/50 hover:bg-surface-container-low transition-colors" data-action="Role Changed" data-actor="dr. elena rostova registrar">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-23 16:18:09</div>
+<div>ID: AUD-98392</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">Dr. Elena Rostova</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">University Registrar</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">manage_accounts</span>
+                    Role Changed
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Dr. Sarah Jenkins</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Faculty ID: FAC-0892</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">Lecturer</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Dept. Chair</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  Provost appointment memo #2025-14
+                </td>
+</tr>
+<!-- Row 5 -->
+<tr class="audit-row hover:bg-surface-container-low transition-colors" data-action="Attendance Corrected" data-actor="prof. david kim department chair">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-22 09:45:51</div>
+<div>ID: AUD-98377</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">Prof. David Kim</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Department Chair</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">edit_calendar</span>
+                    Attendance Corrected
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">MATH-210 • Priya Patel</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Student ID: STU-5510</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container">Late</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">Present</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  RFID badge scanner outage in Hall B
+                </td>
+</tr>
+<!-- Row 6 -->
+<tr class="audit-row bg-surface-container-low/50 hover:bg-surface-container-low transition-colors" data-action="Roster Imported" data-actor="marcus chen system admin">
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm text-on-surface-variant">
+<div class="text-on-surface font-medium">2025-02-21 15:12:30</div>
+<div>ID: AUD-98354</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md font-medium text-on-surface">Marcus Chen</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">System Administrator</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">upload_file</span>
+                    Roster Imported
+                  </span>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">ENG-105 • Honors</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Batch: CSV-2025-089</div>
+</td>
+<td class="px-4 py-3.5 whitespace-nowrap font-body-sm text-body-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">0 Enrolled</span>
+<span class="mx-1 text-on-surface-variant">→</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed">24 Enrolled</span>
+</td>
+<td class="px-4 py-3.5 font-body-md text-body-md text-on-surface min-w-[220px]">
+                  Initial honors seminar roster upload
+                </td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-4 py-3 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-3 bg-surface-container-low">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Page 1 of 238 • Cryptographic hash chain verified</p>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface-variant opacity-50 font-label-sm text-label-sm cursor-not-allowed" disabled="" type="button">Previous</button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:text-primary transition-colors font-label-sm text-label-sm" type="button">Next</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant mt-auto">
+<div class="flex flex-col sm:flex-row justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto gap-4">
+<p class="text-body-sm font-body-sm text-on-surface-variant">© 2023-2025 College Attendance Platform. All rights reserved.</p>
+<div class="flex flex-wrap items-center gap-6">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security</a>
+</div>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const actionFilter = document.getElementById('actionTypeFilter');
+      const actorFilter = document.getElementById('actorFilter');
+      const resetBtn = document.getElementById('resetFiltersBtn');
+      const rows = document.querySelectorAll('.audit-row');
+      const rowCountBadge = document.getElementById('rowCountBadge');
+
+      function applyFilters() {
+        const selectedAction = actionFilter.value;
+        const actorQuery = actorFilter.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+          const rowAction = row.getAttribute('data-action');
+          const rowActor = row.getAttribute('data-actor') || '';
+          const matchesAction = selectedAction === 'all' || rowAction === selectedAction;
+          const matchesActor = !actorQuery || rowActor.includes(actorQuery);
+
+          if (matchesAction && matchesActor) {
+            row.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            row.classList.add('hidden');
+          }
+        });
+
+        rowCountBadge.textContent = `Showing ${visibleCount} of ${rows.length} entries`;
+      }
+
+      actionFilter.addEventListener('change', applyFilters);
+      actorFilter.addEventListener('input', applyFilters);
+      resetBtn.addEventListener('click', () => {
+        actionFilter.value = 'all';
+        actorFilter.value = '';
+        document.getElementById('dateRangeFilter').value = '30d';
+        applyFilters();
+      });
+    })();
+  </script>
+</body></html>

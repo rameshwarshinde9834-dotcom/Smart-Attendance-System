@@ -1,0 +1,428 @@
+<html><head><meta charset="utf-8"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "primary-container": "#1e3a8a",
+          "tertiary": "#003120",
+          "on-tertiary": "#ffffff",
+          "secondary-fixed": "#dae2fd",
+          "on-secondary-fixed": "#131b2e",
+          "error-container": "#ffdad6",
+          "on-tertiary-container": "#4ac08f",
+          "surface-container-high": "#e6e8ea",
+          "tertiary-container": "#004a32",
+          "on-secondary-container": "#5c647a",
+          "inverse-primary": "#b6c4ff",
+          "inverse-surface": "#2d3133",
+          "on-error": "#ffffff",
+          "tertiary-fixed-dim": "#68dba9",
+          "surface-container-lowest": "#ffffff",
+          "outline": "#757682",
+          "on-primary-fixed-variant": "#264191",
+          "on-primary": "#ffffff",
+          "primary-fixed": "#dce1ff",
+          "secondary-fixed-dim": "#bec6e0",
+          "primary": "#00236f",
+          "secondary-container": "#dae2fd",
+          "on-error-container": "#93000a",
+          "on-primary-container": "#90a8ff",
+          "tertiary-fixed": "#85f8c4",
+          "surface-variant": "#e0e3e5",
+          "on-tertiary-fixed-variant": "#005137",
+          "surface-bright": "#f7f9fb",
+          "on-secondary-fixed-variant": "#3f465c",
+          "surface-container-low": "#f2f4f6",
+          "on-primary-fixed": "#00164e",
+          "inverse-on-surface": "#eff1f3",
+          "on-surface": "#191c1e",
+          "surface-container-highest": "#e0e3e5",
+          "surface-dim": "#d8dadc",
+          "on-surface-variant": "#444651",
+          "surface-container": "#eceef0",
+          "primary-fixed-dim": "#b6c4ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#4059aa",
+          "background": "#f7f9fb",
+          "on-background": "#191c1e",
+          "secondary": "#565e74",
+          "on-tertiary-fixed": "#002114",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c5c5d3",
+          "surface": "#f7f9fb"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "space-xl": "2.5rem",
+          "margin": "2rem",
+          "gutter": "1.5rem",
+          "space-md": "1rem",
+          "space-sm": "0.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1.5rem"
+        },
+        "fontFamily": {
+          "body-md": ["Inter"],
+          "headline-md": ["Inter"],
+          "headline-xl": ["Inter"],
+          "headline-lg": ["Inter"],
+          "body-sm": ["Inter"],
+          "body-lg": ["Inter"],
+          "label-sm": ["Inter"],
+          "label-md": ["Inter"],
+          "headline-sm": ["Inter"]
+        },
+        "fontSize": {
+          "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+          "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+          "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+          "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+          "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+          "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+          "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+          "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+          "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+        }
+      }
+    }
+  }
+</script>
+</head><body class="bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary">
+<!-- TopNavBar Desktop / Mobile -->
+<header class="sticky top-0 z-50 bg-surface dark:bg-inverse-surface border-b border-outline-variant">
+<div class="flex justify-between items-center w-full px-8 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-6">
+<a class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary" href="#">College Attendance Platform</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md" href="#">Dashboard</a>
+<a class="text-primary font-semibold border-b-2 border-primary pb-1 font-body-md text-body-md" href="#">Attendance</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md" href="#">Reports</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="hidden md:inline-flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md hover:bg-primary-container transition-all">
+<span class="material-symbols-outlined text-sm">download</span>
+          Export Report
+        </button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors rounded-full">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors rounded-full">
+<span class="material-symbols-outlined">help</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant flex items-center justify-center font-bold text-primary">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a university faculty member with glasses, smiling slightly against a softly blurred neutral office background, captured in crisp, clean lighting adhering to a corporate educational aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8U04EUmbHzI9hiyeRULe5ZqN8gM7bA54_HbSFjEb14aq3GYPD-fafZHtdKv6kBOo-OBt1Ok6_1z0451KAyTHTVoHhtNJGJSxGInnsXVhpw-FL9lHIdE2WU5FLVLt8ngffUBXkQQxKKd920GQCyvqdpMnJ3rTVVPlNPJ9aKWn0dKWiU-ApqqYqmjbEIhdWHDvMuG4FevwPzrhCWnedUYWAIHPkXFbcaH8Lr2CKSKg"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-8 mb-24">
+<!-- Breadcrumb & Context Header -->
+<div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div>
+<div class="flex items-center gap-2 text-label-sm text-on-surface-variant mb-1">
+<span>Attendance Roster</span>
+<span>/</span>
+<span class="text-primary font-medium">CS-302</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-background">Computer Networks (CS-302)</h1>
+<p class="text-body-md text-on-surface-variant mt-1">B.Tech CSE 3rd Year - Division A • Session Date: December 14, 2026</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="bg-surface-container-low px-4 py-2 rounded-lg border border-outline-variant flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">schedule</span>
+<div>
+<div class="text-label-sm text-on-surface-variant">Time Slot</div>
+<div class="text-body-md font-semibold text-on-surface">10:00 AM - 11:30 AM</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Stats & Quick Actions Bar -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant">Total Students</p>
+<p class="text-headline-lg font-headline-lg text-on-background mt-1">48</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">group</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant">Marked Present</p>
+<p class="text-headline-lg font-headline-lg text-tertiary mt-1" id="present-count">45</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant">Marked Absent</p>
+<p class="text-headline-lg font-headline-lg text-error mt-1" id="absent-count">3</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-error-container flex items-center justify-center text-error">
+<span class="material-symbols-outlined">cancel</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant">Unmarked Counter</p>
+<p class="text-headline-lg font-headline-lg text-secondary mt-1" id="unmarked-count">0</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">help</span>
+</div>
+</div>
+</div>
+<!-- Controls & Search Filtering -->
+<div class="bg-surface-container-lowest p-4 rounded-t-xl border-x border-t border-outline-variant flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="relative w-full md:w-96">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary" id="search-input" placeholder="Search by student name or ID..." type="text"/>
+</div>
+<div class="flex items-center gap-3 w-full md:w-auto justify-end">
+<button class="px-4 py-2 bg-surface border border-outline-variant text-on-surface rounded-lg font-label-md hover:bg-surface-variant transition-all flex items-center gap-2" onclick="markAll(true)">
+<span class="material-symbols-outlined text-sm">done_all</span>
+          Mark All Present
+        </button>
+<button class="px-4 py-2 bg-surface border border-outline-variant text-on-surface rounded-lg font-label-md hover:bg-surface-variant transition-all flex items-center gap-2" onclick="markAll(false)">
+<span class="material-symbols-outlined text-sm">remove_done</span>
+          Clear All
+        </button>
+</div>
+</div>
+<!-- Roster Table -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-b-xl overflow-x-auto shadow-sm">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low text-label-md text-on-surface-variant">
+<th class="py-3 px-6 font-medium">Roll No / ID</th>
+<th class="py-3 px-6 font-medium">Student Name</th>
+<th class="py-3 px-6 font-medium">Status Type</th>
+<th class="py-3 px-6 font-medium text-center">Attendance Status Switch</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="roster-tbody">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors student-row" data-id="CS2026001" data-name="Aarav Sharma">
+<td class="py-4 px-6 text-body-md font-semibold text-primary">CS2026001</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-xs">AS</div>
+<span class="text-body-md font-medium text-on-surface">Aarav Sharma</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Regular
+              </span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex bg-surface-container p-1 rounded-lg border border-outline-variant">
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm" data-status="present" onclick="setStatus(this, 'present')">Present</button>
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface" data-status="absent" onclick="setStatus(this, 'absent')">Absent</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors student-row" data-id="CS2026002" data-name="Ananya Verma">
+<td class="py-4 px-6 text-body-md font-semibold text-primary">CS2026002</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-xs">AV</div>
+<span class="text-body-md font-medium text-on-surface">Ananya Verma</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Regular
+              </span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex bg-surface-container p-1 rounded-lg border border-outline-variant">
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm" data-status="present" onclick="setStatus(this, 'present')">Present</button>
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface" data-status="absent" onclick="setStatus(this, 'absent')">Absent</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors student-row" data-id="CS2026003" data-name="Rohan Patel">
+<td class="py-4 px-6 text-body-md font-semibold text-primary">CS2026003</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-xs">RP</div>
+<span class="text-body-md font-medium text-on-surface">Rohan Patel</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="px-2.5 py-1 rounded-full text-label-sm bg-surface-variant text-on-surface-variant inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> Medical Leave
+              </span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex bg-surface-container p-1 rounded-lg border border-outline-variant">
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface" data-status="present" onclick="setStatus(this, 'present')">Present</button>
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-error text-on-error shadow-sm" data-status="absent" onclick="setStatus(this, 'absent')">Absent</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors student-row" data-id="CS2026004" data-name="Priya Nair">
+<td class="py-4 px-6 text-body-md font-semibold text-primary">CS2026004</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-xs">PN</div>
+<span class="text-body-md font-medium text-on-surface">Priya Nair</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Regular
+              </span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex bg-surface-container p-1 rounded-lg border border-outline-variant">
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm" data-status="present" onclick="setStatus(this, 'present')">Present</button>
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface" data-status="absent" onclick="setStatus(this, 'absent')">Absent</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors student-row" data-id="CS2026005" data-name="Kabir Das">
+<td class="py-4 px-6 text-body-md font-semibold text-primary">CS2026005</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-xs">KD</div>
+<span class="text-body-md font-medium text-on-surface">Kabir Das</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Regular
+              </span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex bg-surface-container p-1 rounded-lg border border-outline-variant">
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm" data-status="present" onclick="setStatus(this, 'present')">Present</button>
+<button class="status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface" data-status="absent" onclick="setStatus(this, 'absent')">Absent</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<div class="fixed bottom-0 left-0 right-0 bg-surface dark:bg-inverse-surface border-t border-outline-variant py-4 px-8 z-40 shadow-lg">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-3 h-3 rounded-full bg-tertiary animate-pulse"></div>
+<span class="text-body-md font-medium text-on-surface">Safe Confirmation Status: <span class="text-tertiary font-semibold">Ready to Commit Session</span></span>
+</div>
+<div class="flex items-center gap-4 w-full md:w-auto justify-end">
+<button class="px-5 py-2.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-variant transition-all font-label-md">Save as Draft</button>
+<button class="px-6 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all font-label-md flex items-center gap-2 shadow-md" onclick="submitAttendance()">
+<span class="material-symbols-outlined text-sm">cloud_upload</span>
+          Submit Attendance Session
+        </button>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant py-6 mt-auto mb-16">
+<div class="flex flex-col md:flex-row justify-between items-center w-full px-8 max-w-7xl mx-auto gap-4">
+<p class="text-body-sm text-on-surface-variant">© 2023-2025 College Attendance Platform. All rights reserved.</p>
+<div class="flex items-center gap-6">
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security</a>
+</div>
+</div>
+</footer>
+<script>
+    // Search filtering logic
+    document.getElementById('search-input').addEventListener('input', function(e) {
+      const term = e.target.value.toLowerCase();
+      const rows = document.querySelectorAll('.student-row');
+      rows.forEach(row => {
+        const name = row.getAttribute('data-name').toLowerCase();
+        const id = row.getAttribute('data-id').toLowerCase();
+        if (name.includes(term) || id.includes(term)) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    });
+
+    // Set individual status
+    function setStatus(btn, status) {
+      const container = btn.parentElement;
+      const buttons = container.querySelectorAll('.status-btn');
+      buttons.forEach(b => {
+        b.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface";
+      });
+      if (status === 'present') {
+        btn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm";
+      } else {
+        btn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-error text-on-error shadow-sm";
+      }
+      updateCounts();
+    }
+
+    // Mark all present or clear
+    function markAll(isPresent) {
+      const rows = document.querySelectorAll('.student-row');
+      rows.forEach(row => {
+        const presBtn = row.querySelector('[data-status="present"]');
+        const absBtn = row.querySelector('[data-status="absent"]');
+        if (isPresent) {
+          presBtn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-primary text-on-primary shadow-sm";
+          absBtn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface";
+        } else {
+          presBtn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all text-on-surface-variant hover:text-on-surface";
+          absBtn.className = "status-btn px-4 py-1.5 rounded-md text-label-sm font-medium transition-all bg-error text-on-error shadow-sm";
+        }
+      });
+      updateCounts();
+    }
+
+    // Recalculate summary stats
+    function updateCounts() {
+      const rows = document.querySelectorAll('.student-row');
+      let present = 0;
+      let absent = 0;
+      rows.forEach(row => {
+        const presBtn = row.querySelector('[data-status="present"]');
+        if (presBtn.classList.contains('bg-primary')) {
+          present++;
+        } else {
+          absent++;
+        }
+      });
+      document.getElementById('present-count').innerText = present;
+      document.getElementById('absent-count').innerText = absent;
+    }
+
+    function submitAttendance() {
+      alert("Attendance session successfully committed and securely recorded on the campus network server.");
+    }
+  </script>
+</body></html>

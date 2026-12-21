@@ -1,0 +1,433 @@
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>College Attendance Platform - Faculty Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+              "primary-container": "#1e3a8a",
+              "tertiary": "#003120",
+              "on-tertiary": "#ffffff",
+              "secondary-fixed": "#dae2fd",
+              "on-secondary-fixed": "#131b2e",
+              "error-container": "#ffdad6",
+              "on-tertiary-container": "#4ac08f",
+              "surface-container-high": "#e6e8ea",
+              "tertiary-container": "#004a32",
+              "on-secondary-container": "#5c647a",
+              "inverse-primary": "#b6c4ff",
+              "inverse-surface": "#2d3133",
+              "on-error": "#ffffff",
+              "tertiary-fixed-dim": "#68dba9",
+              "surface-container-lowest": "#ffffff",
+              "outline": "#757682",
+              "on-primary-fixed-variant": "#264191",
+              "on-primary": "#ffffff",
+              "primary-fixed": "#dce1ff",
+              "secondary-fixed-dim": "#bec6e0",
+              "primary": "#00236f",
+              "secondary-container": "#dae2fd",
+              "on-error-container": "#93000a",
+              "on-primary-container": "#90a8ff",
+              "tertiary-fixed": "#85f8c4",
+              "surface-variant": "#e0e3e5",
+              "on-tertiary-fixed-variant": "#005137",
+              "surface-bright": "#f7f9fb",
+              "on-secondary-fixed-variant": "#3f465c",
+              "surface-container-low": "#f2f4f6",
+              "on-primary-fixed": "#00164e",
+              "inverse-on-surface": "#eff1f3",
+              "on-surface": "#191c1e",
+              "surface-container-highest": "#e0e3e5",
+              "surface-dim": "#d8dadc",
+              "on-surface-variant": "#444651",
+              "surface-container": "#eceef0",
+              "primary-fixed-dim": "#b6c4ff",
+              "error": "#ba1a1a",
+              "surface-tint": "#4059aa",
+              "background": "#f7f9fb",
+              "on-background": "#191c1e",
+              "secondary": "#565e74",
+              "on-tertiary-fixed": "#002114",
+              "on-secondary": "#ffffff",
+              "outline-variant": "#c5c5d3",
+              "surface": "#f7f9fb"
+            },
+            "borderRadius": {
+              "DEFAULT": "0.125rem",
+              "lg": "0.25rem",
+              "xl": "0.5rem",
+              "full": "0.75rem"
+            },
+            "spacing": {
+              "space-xl": "2.5rem",
+              "margin": "2rem",
+              "gutter": "1.5rem",
+              "space-md": "1rem",
+              "space-sm": "0.5rem",
+              "space-xs": "0.25rem",
+              "space-lg": "1.5rem"
+            },
+            "fontFamily": {
+              "body-md": ["Inter"],
+              "headline-md": ["Inter"],
+              "headline-xl": ["Inter"],
+              "headline-lg": ["Inter"],
+              "body-sm": ["Inter"],
+              "body-lg": ["Inter"],
+              "label-sm": ["Inter"],
+              "label-md": ["Inter"],
+              "headline-sm": ["Inter"]
+            },
+            "fontSize": {
+              "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+              "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+              "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+              "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+              "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+              "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+              "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+              "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+              "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-50 bg-surface dark:bg-inverse-surface border-b border-outline-variant transition-all duration-150">
+<div class="flex justify-between items-center w-full px-8 py-3 max-w-7xl mx-auto">
+<div class="flex items-center gap-6">
+<span class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary">College Attendance Platform</span>
+<div class="hidden md:flex items-center relative w-72">
+<span class="material-symbols-outlined absolute left-3 text-outline text-body-md">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-10 pr-4 py-1.5 text-body-md text-on-surface focus:outline-none focus:border-primary" placeholder="Search classes, students, faculty..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="hidden md:inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-lg font-label-md hover:bg-primary-container transition-colors">
+<span class="material-symbols-outlined text-body-md">download</span>
+            Export Report
+          </button>
+<button aria-label="Notifications" class="p-2 text-on-surface-variant hover:text-primary transition-colors rounded-lg hover:bg-surface-variant">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button aria-label="Help" class="p-2 text-on-surface-variant hover:text-primary transition-colors rounded-lg hover:bg-surface-variant">
+<span class="material-symbols-outlined">help</span>
+</button>
+<div class="flex items-center gap-3 pl-2 border-l border-outline-variant">
+<img class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="A professional headshot of a university faculty member with warm lighting, wearing smart casual attire, smiling gently against an out-of-focus academic office background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjR6wTf8jNUWYxDtbz9-U1RqdZYunArkk57P0I03VCct8AAQNpb2izeYK7Txs8r2YQy6HqfG10gAQeTvEQxa8WN5kWYwd5SllBQYzzWSxWqXpqOV90soRlXB-9umNNsoWItH0YGh5iTI9Ffvgm3B91tiBqDyupG9p08joc0fJctMCWfqNHKaH40Ptvxxn8w3RfMpL6xQHDYPvD86fUsrHy1sFkp10kmyjMtTdzITA"/>
+<div class="hidden lg:block text-left">
+<div class="font-label-md text-on-surface">Dr. Alan Grant</div>
+<div class="text-body-sm text-on-surface-variant">Professor, CS Dept</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 w-full max-w-7xl mx-auto">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-[calc(100vh-65px)] sticky top-[65px] p-4 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant z-40">
+<div class="flex items-center gap-3 px-3 py-2 mb-6">
+<div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-sm">AP</div>
+<div>
+<div class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">Admin Portal</div>
+<div class="text-body-sm text-on-surface-variant">University Campus</div>
+</div>
+</div>
+<nav class="flex flex-col gap-1 flex-1">
+<a class="flex items-center gap-3 px-3 py-2.5 text-body-md font-medium rounded-lg bg-primary-container text-on-primary-container transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+              Overview
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-body-md font-medium rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">school</span>
+              Classes
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-body-md font-medium rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">group</span>
+              Students
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-body-md font-medium rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">person</span>
+              Faculty
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-body-md font-medium rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined">history</span>
+              Audit Logs
+            </a>
+</nav>
+<div class="pt-4 border-t border-outline-variant flex flex-col gap-1">
+<button class="w-full text-left flex items-center gap-3 px-3 py-2 text-body-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150">
+<span class="material-symbols-outlined">support</span>
+              Help &amp; Support
+            </button>
+<button class="w-full text-left flex items-center gap-3 px-3 py-2 text-body-md text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150">
+<span class="material-symbols-outlined">logout</span>
+              Logout
+            </button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-6 md:p-8 overflow-y-auto">
+<!-- Welcome Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 bg-surface-container-lowest p-6 rounded-xl border border-outline-variant">
+<div>
+<div class="text-body-sm text-on-surface-variant uppercase tracking-wider mb-1">Faculty Dashboard</div>
+<h1 class="text-headline-xl text-on-surface font-headline-xl">Welcome back, Dr. Grant</h1>
+<p class="text-body-md text-on-surface-variant mt-1">Here is your academic attendance overview and scheduled lectures for today, Thursday, Oct 24.</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-md bg-tertiary-container text-on-tertiary-container">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim animate-pulse"></span>
+                System Operational
+              </span>
+</div>
+</div>
+<!-- Quick Stats Section -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<div class="text-body-sm text-on-surface-variant">Weekly Attendance</div>
+<div class="text-headline-lg font-headline-lg text-on-surface mt-1">94.2%</div>
+</div>
+<div class="p-2.5 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined">trending_up</span>
+</div>
+</div>
+<div class="mt-4 flex items-center gap-1 text-body-sm text-tertiary-container">
+<span class="material-symbols-outlined text-body-sm">arrow_upward</span>
+<span>+2.4% from last week</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<div class="text-body-sm text-on-surface-variant">Lectures Today</div>
+<div class="text-headline-lg font-headline-lg text-on-surface mt-1">4 Sessions</div>
+</div>
+<div class="p-2.5 rounded-lg bg-secondary-fixed text-on-secondary-fixed">
+<span class="material-symbols-outlined">schedule</span>
+</div>
+</div>
+<div class="mt-4 text-body-sm text-on-surface-variant">
+                Next session in 25 mins
+              </div>
+</div>
+<div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<div class="text-body-sm text-on-surface-variant">Pending Approvals</div>
+<div class="text-headline-lg font-headline-lg text-on-surface mt-1">12 Excuses</div>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-variant text-on-surface-variant">
+<span class="material-symbols-outlined">task_alt</span>
+</div>
+</div>
+<div class="mt-4 text-body-sm text-error">
+                Requires immediate action
+              </div>
+</div>
+<div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<div class="text-body-sm text-on-surface-variant">Total Enrolled Students</div>
+<div class="text-headline-lg font-headline-lg text-on-surface mt-1">348</div>
+</div>
+<div class="p-2.5 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined">group</span>
+</div>
+</div>
+<div class="mt-4 text-body-sm text-on-surface-variant">
+                Across 4 active modules
+              </div>
+</div>
+</div>
+<!-- Today's Scheduled Lectures Grid -->
+<div class="mb-8">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-headline-lg font-headline-lg text-on-surface">Today's Scheduled Lectures</h2>
+<button class="text-primary hover:underline text-label-md font-label-md flex items-center gap-1">
+                View Full Timetable
+                <span class="material-symbols-outlined text-body-md">chevron_right</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Lecture Card 1 (Active/Next) -->
+<div class="bg-surface-container-lowest rounded-xl border-2 border-primary p-6 flex flex-col justify-between relative shadow-sm">
+<div class="absolute top-4 right-4">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm font-label-md bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-body-sm">fiber_manual_record</span>
+                    Next Up
+                  </span>
+</div>
+<div>
+<div class="text-body-sm text-primary font-medium mb-1">CS-402 • Subject Code: 89321</div>
+<h3 class="text-headline-md font-headline-md text-on-surface mb-3">Advanced Data Structures &amp; Algorithms</h3>
+<div class="grid grid-cols-2 gap-4 my-4 bg-surface-container-low p-4 rounded-lg border border-outline-variant">
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">meeting_room</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Room Number</div>
+<div class="font-medium text-body-md">Hall 302, Science Block</div>
+</div>
+</div>
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">schedule</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Time Slot</div>
+<div class="font-medium text-body-md">09:00 AM - 10:30 AM</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2 text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-body-sm">group</span>
+<span>84 Students Enrolled</span>
+</div>
+<button class="bg-primary hover:bg-primary-container text-on-primary px-5 py-2.5 rounded-lg font-label-md flex items-center gap-2 transition-all shadow-sm">
+<span class="material-symbols-outlined text-body-md">play_arrow</span>
+                    Start Attendance Session
+                  </button>
+</div>
+</div>
+<!-- Lecture Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start mb-1">
+<div class="text-body-sm text-on-surface-variant">CS-601 • Subject Code: 44102</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm font-label-md bg-surface-variant text-on-surface-variant">Upcoming</span>
+</div>
+<h3 class="text-headline-md font-headline-md text-on-surface mb-3">Artificial Intelligence &amp; Neural Networks</h3>
+<div class="grid grid-cols-2 gap-4 my-4 bg-surface-container-low p-4 rounded-lg border border-outline-variant">
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">meeting_room</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Room Number</div>
+<div class="font-medium text-body-md">Lab 4, Tech Wing</div>
+</div>
+</div>
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">schedule</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Time Slot</div>
+<div class="font-medium text-body-md">11:00 AM - 12:30 PM</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2 text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-body-sm">group</span>
+<span>62 Students Enrolled</span>
+</div>
+<button class="border border-outline text-primary hover:bg-surface-variant px-4 py-2 rounded-lg font-label-md flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-body-md">visibility</span>
+                    View Details
+                  </button>
+</div>
+</div>
+<!-- Lecture Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start mb-1">
+<div class="text-body-sm text-on-surface-variant">CS-205 • Subject Code: 11293</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm font-label-md bg-surface-variant text-on-surface-variant">Afternoon</span>
+</div>
+<h3 class="text-headline-md font-headline-md text-on-surface mb-3">Database Management Systems</h3>
+<div class="grid grid-cols-2 gap-4 my-4 bg-surface-container-low p-4 rounded-lg border border-outline-variant">
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">meeting_room</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Room Number</div>
+<div class="font-medium text-body-md">Hall 105, Main Building</div>
+</div>
+</div>
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">schedule</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Time Slot</div>
+<div class="font-medium text-body-md">02:00 PM - 03:30 PM</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2 text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-body-sm">group</span>
+<span>95 Students Enrolled</span>
+</div>
+<button class="border border-outline text-primary hover:bg-surface-variant px-4 py-2 rounded-lg font-label-md flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-body-md">visibility</span>
+                    View Details
+                  </button>
+</div>
+</div>
+<!-- Lecture Card 4 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start mb-1">
+<div class="text-body-sm text-on-surface-variant">CS-801 • Subject Code: 99820</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm font-label-md bg-surface-variant text-on-surface-variant">Evening</span>
+</div>
+<h3 class="text-headline-md font-headline-md text-on-surface mb-3">Software Engineering Capstone Seminar</h3>
+<div class="grid grid-cols-2 gap-4 my-4 bg-surface-container-low p-4 rounded-lg border border-outline-variant">
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">meeting_room</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Room Number</div>
+<div class="font-medium text-body-md">Auditorium B</div>
+</div>
+</div>
+<div class="flex items-center gap-2.5 text-on-surface">
+<span class="material-symbols-outlined text-outline">schedule</span>
+<div>
+<div class="text-body-sm text-on-surface-variant">Time Slot</div>
+<div class="font-medium text-body-md">04:00 PM - 05:30 PM</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2 text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-body-sm">group</span>
+<span>107 Students Enrolled</span>
+</div>
+<button class="border border-outline text-primary hover:bg-surface-variant px-4 py-2 rounded-lg font-label-md flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-body-md">visibility</span>
+                    View Details
+                  </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant mt-auto">
+<div class="flex flex-col sm:flex-row justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto gap-4">
+<div class="text-body-sm text-on-surface-variant font-body-sm">
+          © 2023-2025 College Attendance Platform. All rights reserved.
+        </div>
+<div class="flex items-center gap-6">
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+<a class="text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security</a>
+</div>
+</div>
+</footer>
+</body></html>

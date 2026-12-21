@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Student Roster Management - College Attendance Platform</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#003120",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#004a32",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#dce1ff",
+            "surface-dim": "#d8dadc",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-secondary-fixed": "#131b2e",
+            "surface-container": "#eceef0",
+            "on-secondary-fixed-variant": "#3f465c",
+            "surface-container-high": "#e6e8ea",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eff1f3",
+            "inverse-surface": "#2d3133",
+            "surface-variant": "#e0e3e5",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-primary-container": "#90a8ff",
+            "outline": "#757682",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-primary-fixed": "#00164e",
+            "surface": "#f7f9fb",
+            "surface-tint": "#4059aa",
+            "on-secondary-container": "#5c647a",
+            "secondary": "#565e74",
+            "on-surface": "#191c1e",
+            "secondary-fixed": "#dae2fd",
+            "surface-bright": "#f7f9fb",
+            "on-surface-variant": "#444651",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#4ac08f",
+            "on-primary-fixed-variant": "#264191",
+            "on-error": "#ffffff",
+            "primary-container": "#1e3a8a",
+            "on-background": "#191c1e",
+            "outline-variant": "#c5c5d3",
+            "secondary-container": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#e0e3e5",
+            "background": "#f7f9fb",
+            "secondary-fixed-dim": "#bec6e0",
+            "tertiary-fixed": "#85f8c4",
+            "primary": "#00236f",
+            "surface-container-low": "#f2f4f6",
+            "inverse-primary": "#b6c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased min-h-screen flex flex-col">
+<!-- SideNavBar (Fixed Left) -->
+<aside class="bg-surface-container-low border-r border-outline-variant flex flex-col w-64 h-full p-4 fixed left-0 top-0 z-40 hidden lg:flex justify-between">
+<div>
+<!-- Header -->
+<div class="flex items-center gap-3 px-2 py-3 mb-6">
+<img alt="Institution Logo" class="w-10 h-10 rounded-lg object-cover border border-outline-variant bg-surface-container-lowest" data-alt="A clean, minimalist institutional university crest logo featuring an academic shield and open book motif in deep navy blue and crisp white, set on a light slate background, corporate modern educational design system." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcLaGiFFeUf28QrocizDPZcNnX9KBbIUbHxe0Dw-vlFNjVChkYkfBtAttNw3X6ogyopZdMzeAjp2-lxg_qAxAwOaDtSKhHPKOfVsmub16WmiwR_ofcCcWwAJ9bwzDM48paUj63k4VBmbumWF1UvWYpAa-aiYUMpSeC_HOnaSRsnBzvHkzjpI95UUYH082nHRW8IpyPtMcdQ5dMrRPwOq6EH0FD8v6VQAfQI1gNNjY"/>
+<div>
+<div class="text-headline-sm font-headline-sm font-bold text-primary">Admin Portal</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">University Campus</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">school</span>
+<span>Classes</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container font-medium rounded-lg transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Students</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">person</span>
+<span>Faculty</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">history</span>
+<span>Audit Logs</span>
+</a>
+</nav>
+</div>
+<!-- Bottom CTA & Footer Tabs -->
+<div class="space-y-4">
+<button class="w-full py-2.5 px-4 bg-surface-container-lowest border border-outline-variant text-primary font-label-md text-label-md rounded-lg hover:border-primary transition-colors duration-150 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">settings</span>
+<span>System Settings</span>
+</button>
+<div class="pt-3 border-t border-outline-variant space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">support</span>
+<span>Help &amp; Support</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-150 font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined">logout</span>
+<span>Logout</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="lg:pl-64 flex flex-col min-h-screen flex-1">
+<!-- TopNavBar (No top/bottom border lines; separated by subtle shadow) -->
+<header class="bg-surface sticky top-0 z-30 shadow-sm">
+<div class="flex justify-between items-center w-full px-6 lg:px-8 py-3 max-w-7xl mx-auto">
+<!-- Left: Brand + Search -->
+<div class="flex items-center gap-6">
+<a class="text-headline-md font-headline-md font-bold text-primary tracking-tight whitespace-nowrap" href="#">
+            College Attendance Platform
+          </a>
+<div class="hidden md:flex items-center relative w-64">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant">search</span>
+<input class="w-full pl-10 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Quick search..." type="text"/>
+</div>
+</div>
+<!-- Center: Navigation Links -->
+<nav class="hidden xl:flex items-center gap-6 font-body-md text-body-md">
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="#">Dashboard</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="#">Attendance</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="#">Reports</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1" href="#">Settings</a>
+</nav>
+<!-- Right: Primary Action, Icons, Profile -->
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">download</span>
+<span>Export Report</span>
+</button>
+<button aria-label="notifications" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button aria-label="help" class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined">help</span>
+</button>
+<img alt="User Profile Avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant ml-1" data-alt="Professional headshot portrait of a university academic administrator in formal business attire, neutral light gray studio background, soft even lighting, corporate modern aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBkr0ozA6cCBL2iLjBUvqA3HPab9c3quuDf8gyDdlK9rq7PLIxXJU3TECkIcblJ43Xvjq3ONIgHhtNqJs0dlOiZ2D06Jm90hT9-X8Wfb8RIDaAJhfRltDOKpnZvAmIqxeMAn7_4rki5UilSAAthAED-FBaR8MevwmhQuYMuilHwbpc9ybCyCRgNA49e47Yym-2TGt4a-nmwChkzJfzivh7CSCQnQX2gwBOxhxgNuwg"/>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface">Student Roster Management</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage student enrollments, division assignments, and academic status records.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md rounded-lg hover:border-primary hover:text-primary transition-colors flex items-center gap-2" onclick="openModal('importModal')">
+<span class="material-symbols-outlined" style="font-size: 18px;">upload_file</span>
+<span>Bulk Import CSV</span>
+</button>
+<button class="px-4 py-2 bg-primary-container text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary transition-colors flex items-center gap-1.5" onclick="openModal('addStudentModal')">
+<span>+ Add Student</span>
+</button>
+</div>
+</div>
+<!-- Bento Summary Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Total Enrolled</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-1">64</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">groups</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Active Students</div>
+<div class="font-headline-lg text-headline-lg text-tertiary mt-1">58</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Transferred</div>
+<div class="font-headline-lg text-headline-lg text-secondary mt-1">4</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined">swap_horiz</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Inactive</div>
+<div class="font-headline-lg text-headline-lg text-error mt-1">2</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-error-container flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined">person_off</span>
+</div>
+</div>
+</div>
+<!-- Filter Bar -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+<!-- Academic Period -->
+<div class="md:col-span-3">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5" for="academicPeriod">Academic Period</label>
+<select class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="academicPeriod">
+<option value="2025-2026-even">2025-2026 (Even Semester)</option>
+<option value="2025-2026-odd">2025-2026 (Odd Semester)</option>
+<option value="2024-2025-even">2024-2025 (Even Semester)</option>
+</select>
+</div>
+<!-- Class / Division -->
+<div class="md:col-span-4">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5" for="classDivision">Class / Division</label>
+<select class="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="classDivision">
+<option selected="" value="cse-3-a">B.Tech CSE 3rd Year - Div A</option>
+<option value="cse-3-b">B.Tech CSE 3rd Year - Div B</option>
+<option value="ece-2-a">B.Tech ECE 2nd Year - Div A</option>
+<option value="it-4-a">B.Tech IT 4th Year - Div A</option>
+</select>
+</div>
+<!-- Search by Roll No or Name -->
+<div class="md:col-span-5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5" for="studentSearch">Search by Roll No or Name</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full pl-10 pr-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="studentSearch" placeholder="e.g. CS2026001 or Aarav Sharma..." type="text"/>
+</div>
+</div>
+</div>
+</section>
+<!-- Student Roster Data Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Enrolled Students</span>
+<span class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm rounded-full" id="studentCountBadge">8 records</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">
+            Division: <span class="font-medium text-on-surface">B.Tech CSE 3rd Year - Div A</span>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low">
+<th class="py-3 px-6 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Roll No</th>
+<th class="py-3 px-6 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Student Name</th>
+<th class="py-3 px-6 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Email</th>
+<th class="py-3 px-6 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Status</th>
+<th class="py-3 px-6 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-md text-body-md" id="studentTableBody">
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026001</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Aarav Sharma</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">aarav.sharma@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="bg-surface-container-low/40 hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026002</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Diya Patel</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">diya.patel@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026003</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Rohan Verma</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">rohan.verma@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-secondary-fixed-variant"></span>
+                    Transferred
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="bg-surface-container-low/40 hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026004</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Ananya Iyer</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">ananya.iyer@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026005</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Kabir Mehta</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">kabir.mehta@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-error-container text-on-error-container">
+<span class="w-1.5 h-1.5 rounded-full bg-on-error-container"></span>
+                    Inactive
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="bg-surface-container-low/40 hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026006</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Sneha Nair</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">sneha.nair@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026007</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Vikramaditya Rao</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">vikram.rao@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed-variant"></span>
+                    Active
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+<tr class="bg-surface-container-low/40 hover:bg-surface-container-low transition-colors">
+<td class="py-3.5 px-6 font-medium text-primary whitespace-nowrap">CS2026008</td>
+<td class="py-3.5 px-6 text-on-surface font-medium whitespace-nowrap">Meera Krishnan</td>
+<td class="py-3.5 px-6 text-on-surface-variant whitespace-nowrap">meera.krishnan@university.edu</td>
+<td class="py-3.5 px-6 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-secondary-fixed-variant"></span>
+                    Transferred
+                  </span>
+</td>
+<td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+<span>Edit</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary hover:border-primary transition-colors font-label-sm text-label-sm">
+<span class="material-symbols-outlined" style="font-size: 16px;">swap_horiz</span>
+<span>Transfer</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-6 py-3.5 border-t border-outline-variant flex items-center justify-between bg-surface-container-lowest">
+<div class="font-body-sm text-body-sm text-on-surface-variant">
+            Showing <span class="font-medium text-on-surface">1</span> to <span class="font-medium text-on-surface">8</span> of <span class="font-medium text-on-surface">64</span> students
+          </div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1 border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors">Previous</button>
+<button class="px-3 py-1 bg-primary-container text-on-primary rounded-lg font-label-sm text-label-sm">1</button>
+<button class="px-3 py-1 border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors">2</button>
+<button class="px-3 py-1 border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors">3</button>
+<button class="px-3 py-1 border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors">Next</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low border-t border-outline-variant mt-auto">
+<div class="flex flex-col sm:flex-row justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto gap-4">
+<div class="text-body-sm font-body-sm text-on-surface-variant">
+          © 2023-2025 College Attendance Platform. All rights reserved.
+        </div>
+<div class="flex flex-wrap items-center gap-6 text-body-sm font-body-sm">
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Security</a>
+</div>
+</div>
+</footer>
+</div>
+<!-- Add Student Modal -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/40 p-4" id="addStudentModal">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-md p-6 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Add New Student</h2>
+<button class="text-on-surface-variant hover:text-on-surface" onclick="closeModal('addStudentModal')">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<form class="space-y-4" onsubmit="event.preventDefault(); closeModal('addStudentModal');">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Roll No</label>
+<input class="w-full px-3 py-2 border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary" placeholder="e.g. CS2026009" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Full Name</label>
+<input class="w-full px-3 py-2 border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary" placeholder="e.g. Priya Deshmukh" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Institutional Email</label>
+<input class="w-full px-3 py-2 border border-outline-variant rounded-lg font-body-md text-body-md focus:outline-none focus:border-primary" placeholder="priya.deshmukh@university.edu" required="" type="email"/>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface-variant hover:border-primary" onclick="closeModal('addStudentModal')" type="button">Cancel</button>
+<button class="px-4 py-2 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary" type="submit">Save Student</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Bulk Import CSV Modal -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/40 p-4" id="importModal">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-md p-6 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Bulk Import CSV</h2>
+<button class="text-on-surface-variant hover:text-on-surface" onclick="closeModal('importModal')">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="border-2 border-dashed border-outline-variant rounded-lg p-6 text-center space-y-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 32px;">upload_file</span>
+<p class="font-body-md text-body-md text-on-surface">Drop your student roster CSV file here, or click to browse.</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Required columns: Roll No, Name, Email, Status</p>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface-variant hover:border-primary" onclick="closeModal('importModal')" type="button">Cancel</button>
+<button class="px-4 py-2 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary" onclick="closeModal('importModal')" type="button">Upload CSV</button>
+</div>
+</div>
+</div>
+<script>
+    const searchInput = document.getElementById('studentSearch');
+    const tableBody = document.getElementById('studentTableBody');
+    const countBadge = document.getElementById('studentCountBadge');
+
+    searchInput.addEventListener('input', function () {
+      const query = this.value.toLowerCase().trim();
+      const rows = tableBody.querySelectorAll('tr');
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        const rollNo = row.children[0].textContent.toLowerCase();
+        const name = row.children[1].textContent.toLowerCase();
+        if (rollNo.includes(query) || name.includes(query)) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      countBadge.textContent = `${visibleCount} record${visibleCount === 1 ? '' : 's'}`;
+    });
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body></html>

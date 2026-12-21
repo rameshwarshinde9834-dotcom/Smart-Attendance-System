@@ -1,0 +1,109 @@
+import { pathToFileURL } from 'node:url';
+import mongoose from 'mongoose';
+import { createLogger } from '@/common/logger.js';
+import { loadConfig } from '@/config/env.js';
+import { connectDatabase, disconnectDatabase } from '@/database/connection.js';
+
+export interface Migration {
+  id: string;
+  name: string;
+  up: (db: mongoose.mongo.Db) => Promise<void>;
+}
+
+export interface MigrationRecord {
+  id: string;
+  name: string;
+  appliedAt: Date;
+}
+
+const MIGRATIONS_COLLECTION = '_migrations';
+
+/**
+ * Foundation migration registry.
+ * Intentionally empty until business modules introduce domain collections/indexes.
+ */
+export const foundationMigrations: Migration[] = [];
+
+export async function getMigrationStatus(
+  db: mongoose.mongo.Db,
+  migrations: Migration[] = foundationMigrations,
+): Promise<{ applied: MigrationRecord[]; pending: Migration[] }> {
+  const applied = await db
+    .collection<MigrationRecord>(MIGRATIONS_COLLECTION)
+    .find({})
+    .sort({ appliedAt: 1 })
+    .toArray();
+
+  const appliedIds = new Set(applied.map((record) => record.id));
+  const pending = migrations.filter((migration) => !appliedIds.has(migration.id));
+
+  return { applied, pending };
+}
+
+export async function runMigrations(
+  db: mongoose.mongo.Db,
+  migrations: Migration[] = foundationMigrations,
+): Promise<{ appliedCount: number; totalMigrations: number }> {
+  const { pending } = await getMigrationStatus(db, migrations);
+
+  for (const migration of pending) {
+    await migration.up(db);
+    await db.collection<MigrationRecord>(MIGRATIONS_COLLECTION).insertOne({
+      id: migration.id,
+      name: migration.name,
+      appliedAt: new Date(),
+    });
+  }
+
+  return {
+    appliedCount: pending.length,
+    totalMigrations: migrations.length,
+  };
+}
+
+async function runCli(): Promise<void> {
+  const command = process.argv[2] ?? 'status';
+  const config = loadConfig();
+  const logger = createLogger({
+    level: config.logLevel,
+    serviceName: config.appName,
+    environment: config.nodeEnv,
+  });
+
+  await connectDatabase(config, logger);
+
+  try {
+    const db = mongoose.connection.db;
+    if (!db) {
+      throw new Error('MongoDB database handle is unavailable after connection');
+    }
+
+    if (command === 'up') {
+      const result = await runMigrations(db);
+      logger.info(result, 'Database migrations completed');
+    } else if (command === 'status') {
+      const status = await getMigrationStatus(db);
+      logger.info(
+        {
+          applied: status.applied.map((m) => m.id),
+          pending: status.pending.map((m) => m.id),
+        },
+        'Database migration status',
+      );
+    } else {
+      throw new Error(`Unknown migration command "${command}". Supported: status, up`);
+    }
+  } finally {
+    await disconnectDatabase(logger);
+  }
+}
+
+const isDirectExecution =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectExecution) {
+  runCli().catch((error: unknown) => {
+    console.error('Migration command failed:', error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

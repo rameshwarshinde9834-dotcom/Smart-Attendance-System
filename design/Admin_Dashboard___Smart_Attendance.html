@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Administrator Dashboard - College Attendance Platform</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#003120",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#004a32",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#dce1ff",
+            "surface-dim": "#d8dadc",
+            "on-tertiary-fixed": "#002114",
+            "tertiary-fixed-dim": "#68dba9",
+            "on-secondary-fixed": "#131b2e",
+            "surface-container": "#eceef0",
+            "on-secondary-fixed-variant": "#3f465c",
+            "surface-container-high": "#e6e8ea",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eff1f3",
+            "inverse-surface": "#2d3133",
+            "surface-variant": "#e0e3e5",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-primary-container": "#90a8ff",
+            "outline": "#757682",
+            "on-tertiary-fixed-variant": "#005137",
+            "on-primary-fixed": "#00164e",
+            "surface": "#f7f9fb",
+            "surface-tint": "#4059aa",
+            "on-secondary-container": "#5c647a",
+            "secondary": "#565e74",
+            "on-surface": "#191c1e",
+            "secondary-fixed": "#dae2fd",
+            "surface-bright": "#f7f9fb",
+            "on-surface-variant": "#444651",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#4ac08f",
+            "on-primary-fixed-variant": "#264191",
+            "on-error": "#ffffff",
+            "primary-container": "#1e3a8a",
+            "on-background": "#191c1e",
+            "outline-variant": "#c5c5d3",
+            "secondary-container": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#e0e3e5",
+            "background": "#f7f9fb",
+            "secondary-fixed-dim": "#bec6e0",
+            "tertiary-fixed": "#85f8c4",
+            "primary": "#00236f",
+            "surface-container-low": "#f2f4f6",
+            "inverse-primary": "#b6c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-full p-4 fixed left-0 top-0 z-40 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant justify-between" id="sideNav">
+<div class="flex flex-col gap-6">
+<!-- Header -->
+<div class="flex items-center gap-3 px-2 py-2">
+<img alt="Institution Logo" class="w-10 h-10 rounded-lg object-cover border border-outline-variant bg-surface-container-lowest" data-alt="A clean, minimalist institutional university crest logo featuring geometric architectural pillars and an open book rendered in deep navy blue on a crisp white background, embodying academic authority, modern corporate reliability, and high-contrast light mode clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3xWNKa8cg6bNeslO64LYtQnB7M8c_YuXb9xFOP4Z4u2WqZPyf0pUBsAkQ5TXhUfCzTYeZDCIGwcfxumachbjPuht9KCtyhOu0jD1YdU1sOIoeHvjtlQ21i-Vi8YNdKQ5EHm18wFtgB7kiGCMtZ7qAm8zz2rSBN4tJOLcS1rtg6IHZ7hRLS6HBfuS3W6DjArutmFePf0xBHJraDqybI2U0x_J8g-ARUnjdokpiVOM"/>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">Admin Portal</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">University Campus</span>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Sidebar Navigation" class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container font-medium rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">school</span>
+<span class="font-label-md text-label-md">Classes</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-md text-label-md">Students</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="font-label-md text-label-md">Faculty</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="font-label-md text-label-md">Audit Logs</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Section: CTA + Footer Tabs -->
+<div class="flex flex-col gap-3 pt-4 border-t border-outline-variant">
+<button class="w-full py-2.5 px-4 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary transition-colors duration-150 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>System Settings</span>
+</button>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">support</span>
+<span class="font-label-md text-label-md">Help &amp; Support</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span class="font-label-md text-label-md">Logout</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="flex flex-col min-h-screen md:pl-64 flex-1">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-inverse-surface border-b border-outline-variant sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full px-8 py-3 max-w-7xl mx-auto gap-4">
+<!-- Left: Brand & Search -->
+<div class="flex items-center gap-6">
+<button aria-label="Toggle Menu" class="md:hidden p-1.5 text-on-surface-variant hover:text-primary rounded-lg" id="mobileMenuBtn" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<a class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight whitespace-nowrap" href="#">
+            College Attendance Platform
+          </a>
+<div class="hidden lg:flex items-center relative w-64">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3 pointer-events-none">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-150" placeholder="Search faculty, classes..." type="text"/>
+</div>
+</div>
+<!-- Center: Navigation Links -->
+<nav aria-label="Top Navigation" class="hidden md:flex items-center gap-6">
+<a class="text-primary font-semibold border-b-2 border-primary pb-1 font-body-md text-body-md transition-all duration-150" href="#">Dashboard</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md pb-1" href="#">Attendance</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md pb-1" href="#">Reports</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:text-primary transition-colors font-body-md text-body-md pb-1" href="#">Settings</a>
+</nav>
+<!-- Right: Primary Action, Icons, Profile -->
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Report</span>
+</button>
+<button aria-label="Notifications" class="p-2 text-on-surface-variant hover:text-primary rounded-lg transition-colors duration-150 relative" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="w-2 h-2 bg-error rounded-full absolute top-2 right-2"></span>
+</button>
+<button aria-label="Help" class="p-2 text-on-surface-variant hover:text-primary rounded-lg transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+<img alt="User Profile Avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A professional corporate headshot portrait of a university administrator wearing a tailored navy blazer and crisp white shirt, photographed in a brightly lit modern office with soft neutral slate background, reflecting institutional trustworthiness and light-mode clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtn31LM-PuxElqqYEpsw7qH2lKOwqxnEEdZLiDNLaHBPyKx9JxJUJhWcMWXe73ToF9FJmO13xscmIWjvcEUkbyNmw5R2QL4bdVeYzQzRl5MWcDYk5XeuMc38t6x0YBQCAG-habysKVdSC7yU1ECVu9BPtG7v_BT805bR4DXd8U8gWuDrSMzY84L3ua-wbvk4TwL7vj9rl0tI-uyguCG8-cK9uDSOVd7h1bsd_mWmo"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-col gap-8">
+<!-- Page Header & Academic Period Selector -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface">Administrator Dashboard</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Institutional attendance overview, faculty activity, and administrative alerts.</p>
+</div>
+<div class="flex items-center gap-3">
+<label class="font-label-md text-label-md text-on-surface-variant whitespace-nowrap" for="academic-period">Academic Period:</label>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3.5 py-2 font-label-md text-label-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-150" id="academic-period">
+<option selected="" value="fall-2023-24">Fall Semester 2023-24</option>
+<option value="spring-2023-24">Spring Semester 2023-24</option>
+<option value="summer-2023">Summer Term 2023</option>
+</select>
+</div>
+</div>
+<!-- 4 KPI Cards -->
+<section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- KPI 1: Total Faculty -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-primary transition-colors duration-150">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Faculty</span>
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-headline-xl text-headline-xl text-on-surface">142</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">+4 this term</span>
+</div>
+</div>
+<!-- KPI 2: Active Classes -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-primary transition-colors duration-150">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Active Classes</span>
+<div class="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined text-[20px]">school</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-headline-xl text-headline-xl text-on-surface">38</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">100% scheduled</span>
+</div>
+</div>
+<!-- KPI 3: Enrolled Students -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-primary transition-colors duration-150">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Enrolled Students</span>
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">group</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-headline-xl text-headline-xl text-on-surface">4,820</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">96.4% verified</span>
+</div>
+</div>
+<!-- KPI 4: Today's Sessions Recorded -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-primary transition-colors duration-150">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Today's Sessions Recorded</span>
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-[20px]">fact_check</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-headline-xl text-headline-xl text-on-surface">64</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">On schedule</span>
+</div>
+</div>
+</section>
+<!-- Two-Column Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left Column: Recent Attendance Activity (8 cols) -->
+<section class="lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Recent Attendance Activity</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Latest lecture attendance rosters submitted by faculty</p>
+</div>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">View All</a>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant">Course &amp; Section</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant">Faculty</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant">Timestamp</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr class="hover:bg-surface-container-low transition-colors duration-150">
+<td class="px-6 py-3.5">
+<div class="font-label-md text-label-md text-on-surface">CS-301: Data Structures</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Section A • 48/50 Present</div>
+</td>
+<td class="px-6 py-3.5 font-body-md text-body-md text-on-surface">Dr. Eleanor Vance</td>
+<td class="px-6 py-3.5 font-body-sm text-body-sm text-on-surface-variant">Today, 10:42 AM</td>
+<td class="px-6 py-3.5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">Saved</span>
+</td>
+</tr>
+<tr class="bg-surface/50 hover:bg-surface-container-low transition-colors duration-150">
+<td class="px-6 py-3.5">
+<div class="font-label-md text-label-md text-on-surface">MATH-204: Linear Algebra</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Section B • 35/36 Present</div>
+</td>
+<td class="px-6 py-3.5 font-body-md text-body-md text-on-surface">Prof. Marcus Thorne</td>
+<td class="px-6 py-3.5 font-body-sm text-body-sm text-on-surface-variant">Today, 10:15 AM</td>
+<td class="px-6 py-3.5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">Saved</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors duration-150">
+<td class="px-6 py-3.5">
+<div class="font-label-md text-label-md text-on-surface">BIO-110: Cell Biology</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Section C • 62/65 Present</div>
+</td>
+<td class="px-6 py-3.5 font-body-md text-body-md text-on-surface">Dr. Clara Lin</td>
+<td class="px-6 py-3.5 font-body-sm text-body-sm text-on-surface-variant">Today, 09:30 AM</td>
+<td class="px-6 py-3.5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container text-on-secondary-container">Pending Review</span>
+</td>
+</tr>
+<tr class="bg-surface/50 hover:bg-surface-container-low transition-colors duration-150">
+<td class="px-6 py-3.5">
+<div class="font-label-md text-label-md text-on-surface">HIST-215: Modern World</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Section A • 28/30 Present</div>
+</td>
+<td class="px-6 py-3.5 font-body-md text-body-md text-on-surface">Prof. Arthur Pendelton</td>
+<td class="px-6 py-3.5 font-body-sm text-body-sm text-on-surface-variant">Today, 09:05 AM</td>
+<td class="px-6 py-3.5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed-variant">Saved</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors duration-150">
+<td class="px-6 py-3.5">
+<div class="font-label-md text-label-md text-on-surface">ECON-101: Microeconomics</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Section D • 84/90 Present</div>
+</td>
+<td class="px-6 py-3.5 font-body-md text-body-md text-on-surface">Dr. Sofia Alverez</td>
+<td class="px-6 py-3.5 font-body-sm text-body-sm text-on-surface-variant">Yesterday, 04:15 PM</td>
+<td class="px-6 py-3.5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-error-container text-on-error-container">Flagged</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Right Column: Quick Setup & Alerts (4 cols) -->
+<section class="lg:col-span-4 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Quick Setup &amp; Alerts</h2>
+</div>
+<!-- Action Card 1: Manage Academic Periods -->
+<a class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4 hover:border-primary transition-colors duration-150 group" href="#">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]">calendar_month</span>
+</div>
+<div class="flex-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors">Manage Academic Periods</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Configure semester dates, holidays, and active term boundaries.</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-[20px]">chevron_right</span>
+</a>
+<!-- Action Card 2: Review 14 Pending Corrections -->
+<a class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4 hover:border-primary transition-colors duration-150 group" href="#">
+<div class="w-10 h-10 rounded-lg bg-error-container flex items-center justify-center text-on-error-container shrink-0">
+<span class="material-symbols-outlined text-[22px]">pending_actions</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors">Review 14 Pending Corrections</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Faculty-submitted attendance adjustment requests awaiting approval.</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-[20px]">chevron_right</span>
+</a>
+<!-- Action Card 3: Import Student Rosters -->
+<a class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4 hover:border-primary transition-colors duration-150 group" href="#">
+<div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0">
+<span class="material-symbols-outlined text-[22px]">upload_file</span>
+</div>
+<div class="flex-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors">Import Student Rosters</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Bulk upload CSV enrollment files or sync with SIS database.</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-[20px]">chevron_right</span>
+</a>
+</section>
+</div>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant mt-auto w-full">
+<div class="flex flex-col sm:flex-row justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto gap-4">
+<span class="text-body-sm font-body-sm text-on-surface-variant">© 2023-2025 College Attendance Platform. All rights reserved.</span>
+<nav aria-label="Footer Navigation" class="flex flex-wrap items-center gap-6">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security</a>
+</nav>
+</div>
+</footer>
+</div>
+<script>
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sideNav = document.getElementById('sideNav');
+    if (mobileMenuBtn && sideNav) {
+      mobileMenuBtn.addEventListener('click', () => {
+        sideNav.classList.toggle('hidden');
+        sideNav.classList.toggle('flex');
+      });
+    }
+  </script>
+</body></html>
