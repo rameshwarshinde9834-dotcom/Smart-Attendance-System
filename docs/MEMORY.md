@@ -2,9 +2,9 @@
 
 ## Current State
 
-- **Backend foundation status**: Implemented and verified (except live MongoDB connectivity, blocked by no local MongoDB instance running).
-- **Current implementation phase**: Phase 1 — Backend Foundation complete; ready for individual business module implementation upon explicit request.
-- **Selected backend stack**: Node.js (`>=20.0.0`, verified on `v26.15.0`) + TypeScript (`5.x`, ES2022/NodeNext ESM) + Express (`4.x`) + MongoDB / Mongoose (`8.x`) + Zod + Pino + Vitest/Supertest.
+- **Backend foundation & Module 1 status**: Foundation + **Module 1 (Authentication, Sessions, Tenant Configuration, RBAC & Security Audit)** implemented and verified (backend unit + real-MongoDB integration tests + frontend TypeScript/Vite build passing).
+- **Current implementation phase**: Module 1 complete; ready for Module 2 upon explicit request.
+- **Selected backend stack**: Node.js (`>=20.0.0`, verified on `v26.15.0`) + TypeScript (`5.x`, ES2022/NodeNext ESM) + Express (`4.x`) + MongoDB / Mongoose (`8.x`) + Zod + Pino + Vitest/Supertest + `mongodb-memory-server` (dev/test).
 
 ## Completed
 
@@ -16,8 +16,13 @@
 - MongoDB/Mongoose connection lifecycle manager (`src/database/connection.ts`) and migration CLI runner (`src/database/migrate.ts`).
 - Importable Express app factory (`src/app.ts`) separated from process startup and graceful shutdown (`src/server.ts`).
 - Central route registry (`src/routes/index.ts`) with `/health`, `/health/ready`, `/api/v1/health`, and `/api/v1/health/ready`.
-- Automated foundation test suite (`tests/foundation/`: 5 files, 21 tests passing).
-- Backend documentation (`backend/README.md`) and module convention guide (`backend/src/modules/README.md`).
+- Automated foundation + Module 1 test suite (`tests/foundation/` + `tests/modules/`: 7 files, 34 tests passing against real `MongoMemoryServer`).
+- Module 1 backend modules:
+  - `src/modules/audit/` — Append-only `AuditEventModel`, repository, and service
+  - `src/modules/tenant/` — `TenantModel`, repository, public/current/config endpoints (`GET /tenants/public`, `GET /tenants/current`, `PATCH /tenants/current/config`)
+  - `src/modules/auth/` — `UserModel`, `TenantMembershipModel`, `SessionModel`, `RecoveryTokenModel`, `scrypt` password hashing, cookie + CSRF + RBAC + inactivity expiry middleware, credential recovery, membership lifecycle + last-admin guard (`POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `POST /auth/session/expire-self`, `POST /auth/recovery/request`, `POST /auth/recovery/confirm`, `GET /auth/memberships`, `PATCH /auth/memberships/:userId`, `GET /auth/audit-events`)
+- Module 1 seed script (`backend/src/database/seed.ts`, `npm run db:seed`) and index migration (`001-module1-auth-tenant-indexes`).
+- Frontend real API integration (`src/api/client.ts`, `src/api/authApi.ts`, `src/store/AttendanceContext.tsx`, `src/App.tsx`, `src/components/SignInPage.tsx`, `src/components/SettingsModal.tsx`, `src/components/AppShell.tsx`) + root Vite/TS build setup (`package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`).
 
 ## In Progress
 
@@ -39,12 +44,12 @@
 
 ## Known Issues
 
-- **No local MongoDB instance available**: `mongod`/`mongosh`/`docker` are not installed on this machine, so `npm.cmd run db:status` failed with `ECONNREFUSED 127.0.0.1:27017`. Live database connectivity and migration execution against MongoDB still require a local MongoDB instance, Docker container, or MongoDB Atlas URI in `backend/.env`.
+- **Standalone local `mongod` service**: `mongod`/`mongosh`/`docker` are not installed globally on this Windows host, so `npm.cmd run db:status` against `127.0.0.1:27017` still requires a running MongoDB server or Atlas URI in `backend/.env` for live server execution. Automated integration tests run against `mongodb-memory-server` (`mongod 8.3.16`).
+- **Modules 2+ frontend data**: Academic Setup, Faculty Management, Student Roster, Lecture Attendance, and Reporting remain backed by local state in `AttendanceContext.tsx` until their respective backend modules are implemented.
 
 ## Next Actions
 
-- Begin individual business module implementation only when explicitly requested by the user.
-- Recommended first module (per PRD & Architecture sequence): **Authentication & Tenant Membership** (or **Tenant / Institution + Identity / Membership** foundation) so subsequent modules have verified `TenantContext` and RBAC enforcement.
+- Proceed to **Module 2** (e.g., Academic Setup: Academic Periods, Classes/Divisions, Subjects) when explicitly requested by the user.
 
 ## Important Files
 

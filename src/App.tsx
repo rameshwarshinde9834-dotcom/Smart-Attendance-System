@@ -18,7 +18,20 @@ import { TakeAttendancePage } from './components/TakeAttendancePage';
 import { AttendanceProvider, useAttendance } from './store/AttendanceContext';
 
 function WorkspaceRouter() {
-  const { currentUser, activeRoute } = useAttendance();
+  const { currentUser, authLoading, activeRoute } = useAttendance();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-surface-container-low text-on-surface">
+        <div className="flex flex-col items-center gap-3 text-center px-4">
+          <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <p className="text-sm font-medium text-on-surface-variant">
+            Verifying institutional session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return <SignInPage />;

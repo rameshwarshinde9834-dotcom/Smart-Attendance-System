@@ -1,7 +1,16 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  ASSET_ADMIN_AVATAR,
-  ASSET_FACULTY_AVATAR,
+  expireSelfSession,
+  fetchAuthAuditEvents,
+  fetchCurrentSession,
+  fetchPublicTenant,
+  loginWithCredentials,
+  logoutSession,
+  requestCredentialRecovery,
+  updateTenantConfigApi,
+} from '../api/authApi';
+import { ApiError } from '../api/client';
+import {
   INITIAL_ACADEMIC_PERIODS,
   INITIAL_ASSIGNMENTS,
   INITIAL_AUDIT_EVENTS,
@@ -84,16 +93,21 @@ interface AttendanceContextValue {
 
   // Auth & Navigation
   currentUser: AuthenticatedUser | null;
+  authLoading: boolean;
   activeRoute: AppRoute;
   navigateTo: (route: AppRoute) => void;
   sessionExpiredNotice: boolean;
   dismissSessionExpiredNotice: () => void;
   failedAttempts: number;
   lockedUntil: number | null;
-  signIn: (emailOrUsername: string, password: string) => ActionResult<AuthenticatedUser>;
-  signOut: () => void;
-  expireSessionNow: () => void;
-  recoverCredential: (email: string) => ActionResult<string>;
+  signIn: (
+    emailOrUsername: string,
+    password: string,
+    rememberDevice?: boolean,
+  ) => Promise<ActionResult<AuthenticatedUser>>;
+  signOut: () => Promise<void>;
+  expireSessionNow: () => Promise<void>;
+  recoverCredential: (email: string) => Promise<ActionResult<string>>;
 
   // Selected Attendance Session Context
   activeAssignmentId: string;
@@ -150,7 +164,7 @@ interface AttendanceContextValue {
   // Reporting, Support, Settings & Backup
   logReportExport: (reportType: string, rowCount: number, filterSummary: string) => void;
   submitSupportTicket: (category: string, description: string) => ActionResult;
-  updateInstitutionConfig: (patch: Partial<InstitutionConfig>) => ActionResult;
+  updateInstitutionConfig: (patch: Partial<InstitutionConfig>) => Promise<ActionResult>;
   exportBackupJson: () => string;
   resetDemoData: () => void;
 }
@@ -202,11 +216,92 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
     failedAttempts: 0,
     lockedUntil: null,
   });
+  const [authLoading, setAuthLoading] = useState(true);
   const [activeRoute, setActiveRoute] = useState<AppRoute>('overview');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('per-2026-fall');
   const [activeAssignmentId, setActiveAssignmentId] = useState<string>('asg-1');
   const [selectedSessionForDetailId, setSelectedSessionForDetailId] = useState<string | null>(null);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
+
+  const mergeServerAuditEvents = (serverEvents: AuditEvent[]) => {
+    setState((prev) => {
+      const existingIds = new Set(serverEvents.map((e) => e.id));
+      const localOnly = prev.auditEvents.filter((e) => !existingIds.has(e.id));
+      const merged = [...serverEvents, ...localOnly].sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      );
+      return { ...prev, auditEvents: merged };
+    });
+  };
+
+  // Restore server-managed session & institution metadata on mount
+  useEffect(() => {
+    let cancelled = false;
+
+    const bootstrapAuth = async () => {
+      try {
+        const publicTenant = await fetchPublicTenant();
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            institution: {
+              ...prev.institution,
+              tenantId: publicTenant.tenantId,
+              name: publicTenant.name,
+              campus: publicTenant.campus,
+              timezone: publicTenant.timezone,
+            },
+          }));
+        }
+      } catch {
+        // Keep configured defaults if public tenant endpoint is unreachable
+      }
+
+      try {
+        const session = await fetchCurrentSession();
+        if (cancelled) return;
+        setAuth({
+          user: session.user,
+          lastActivityAt: Date.now(),
+          failedAttempts: 0,
+          lockedUntil: null,
+        });
+        setState((prev) => ({
+          ...prev,
+          institution: session.tenant,
+        }));
+        setActiveRoute(session.user.role === 'admin' ? 'overview' : 'dashboard');
+
+        if (session.user.role === 'admin') {
+          try {
+            const events = await fetchAuthAuditEvents();
+            if (!cancelled) {
+              mergeServerAuditEvents(events);
+            }
+          } catch {
+            // Non-blocking audit sync
+          }
+        }
+      } catch (err) {
+        if (!cancelled && err instanceof ApiError) {
+          const reason = (err.details as { reason?: string } | undefined)?.reason;
+          if (reason === 'SESSION_EXPIRED') {
+            setSessionExpiredNotice(true);
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthLoading(false);
+        }
+      }
+    };
+
+    void bootstrapAuth();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Sync to localStorage
   useEffect(() => {
@@ -223,6 +318,7 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
     const timeoutMs = Math.max(1, state.institution.inactivityTimeoutMinutes) * 60 * 1000;
     const interval = window.setInterval(() => {
       if (Date.now() - auth.lastActivityAt > timeoutMs) {
+        void expireSelfSession().catch(() => undefined);
         setAuth((prev) => ({ ...prev, user: null }));
         setSessionExpiredNotice(true);
       }
@@ -283,7 +379,20 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
     setActiveRoute(route);
   };
 
-  const signIn = (emailOrUsername: string, password: string): ActionResult<AuthenticatedUser> => {
+  const signIn = async (
+    emailOrUsername: string,
+    password: string,
+    rememberDevice = true,
+  ): Promise<ActionResult<AuthenticatedUser>> => {
+    const cleanIdentifier = emailOrUsername.trim();
+    if (!cleanIdentifier || !password.trim()) {
+      return {
+        ok: false,
+        code: 'VALIDATION',
+        error: 'Email or Employee ID and password are required.',
+      };
+    }
+
     const now = Date.now();
     if (auth.lockedUntil && now < auth.lockedUntil) {
       const waitSec = Math.ceil((auth.lockedUntil - now) / 1000);
@@ -293,187 +402,124 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
       };
     }
 
-    const identifier = emailOrUsername.trim().toLowerCase();
-    const pass = password.trim();
+    try {
+      const session = await loginWithCredentials({
+        identifier: cleanIdentifier,
+        password,
+        rememberDevice,
+      });
 
-    // Admin credential check
-    const isAdminMatch =
-      (identifier === 'admin.james.thornton@college.edu' || identifier === 'admin') &&
-      pass.length >= 4;
-
-    if (isAdminMatch) {
-      const user: AuthenticatedUser = {
-        id: 'usr-admin-1',
-        name: 'James Thornton',
-        email: 'admin.james.thornton@college.edu',
-        role: 'admin',
-        title: 'Academic Registrar & Admin',
-        avatarUrl: ASSET_ADMIN_AVATAR,
-      };
-      setAuth({ user, lastActivityAt: now, failedAttempts: 0, lockedUntil: null });
+      setAuth({
+        user: session.user,
+        lastActivityAt: Date.now(),
+        failedAttempts: 0,
+        lockedUntil: null,
+      });
       setSessionExpiredNotice(false);
-      setActiveRoute('overview');
       setState((prev) => ({
         ...prev,
-        auditEvents: appendAudit(prev, {
-          actorName: user.name,
-          actorRole: 'College Admin',
-          action: 'Auth Sign-In',
-          targetEntity: user.email,
-          targetId: user.id,
-          beforeSummary: 'Signed Out',
-          afterSummary: 'Active Session',
-          reason: 'Authenticated via institutional portal',
-        }),
+        institution: session.tenant,
       }));
-      return { ok: true, data: user };
-    }
 
-    // Faculty credential check (check against faculty roster, enforce active status FR-FAC-03)
-    const matchedFaculty = state.faculty.find(
-      (f) => f.email.toLowerCase() === identifier || f.employeeId.toLowerCase() === identifier,
-    );
+      if (session.user.role === 'admin') {
+        setActiveRoute('overview');
+        try {
+          const events = await fetchAuthAuditEvents();
+          mergeServerAuditEvents(events);
+        } catch {
+          // Non-blocking audit sync
+        }
+      } else {
+        setActiveRoute('dashboard');
+        const firstAssignment = state.assignments.find(
+          (a) => a.facultyId === session.user.facultyId && a.status === 'Active',
+        );
+        if (firstAssignment) {
+          setActiveAssignmentId(firstAssignment.id);
+        }
+      }
 
-    if (matchedFaculty && pass.length >= 4) {
-      if (matchedFaculty.status !== 'Active') {
-        // Generic error to avoid leaking account state while logging event (FR-AUTH-01 / FR-FAC-03)
-        setState((prev) => ({
-          ...prev,
-          auditEvents: appendAudit(prev, {
-            actorName: matchedFaculty.name,
-            actorRole: 'Faculty (Deactivated)',
-            action: 'Auth Throttled',
-            targetEntity: matchedFaculty.email,
-            targetId: matchedFaculty.id,
-            beforeSummary: 'Deactivated',
-            afterSummary: 'Sign-In Denied',
-            reason: 'Deactivated faculty attempted sign-in',
-          }),
-        }));
+      return { ok: true, data: session.user };
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const details = err.details as
+          | { failedAttempts?: number; retryAfterSeconds?: number }
+          | undefined;
+
+        if (err.status === 429) {
+          const retrySecs = details?.retryAfterSeconds ?? 30;
+          setAuth((prev) => ({
+            ...prev,
+            failedAttempts: 0,
+            lockedUntil: Date.now() + retrySecs * 1000,
+          }));
+        } else if (typeof details?.failedAttempts === 'number') {
+          setAuth((prev) => ({
+            ...prev,
+            failedAttempts: details.failedAttempts ?? prev.failedAttempts,
+          }));
+        }
+
         return {
           ok: false,
-          error: 'Invalid credentials or inactive account. Please verify your details or contact administration.',
+          code: err.status === 401 ? 'UNAUTHORIZED' : 'VALIDATION',
+          error: err.message,
         };
       }
 
-      const user: AuthenticatedUser = {
-        id: `usr-${matchedFaculty.id}`,
-        name: matchedFaculty.name,
-        email: matchedFaculty.email,
-        role: 'faculty',
-        title: matchedFaculty.title,
-        department: matchedFaculty.department,
-        avatarUrl: matchedFaculty.avatarUrl ?? ASSET_FACULTY_AVATAR,
-        facultyId: matchedFaculty.id,
+      return {
+        ok: false,
+        error: 'Unable to sign in right now. Please try again.',
       };
-      setAuth({ user, lastActivityAt: now, failedAttempts: 0, lockedUntil: null });
-      setSessionExpiredNotice(false);
-      setActiveRoute('dashboard');
-      const firstAssignment = state.assignments.find(
-        (a) => a.facultyId === matchedFaculty.id && a.status === 'Active',
-      );
-      if (firstAssignment) {
-        setActiveAssignmentId(firstAssignment.id);
-      }
-      setState((prev) => ({
-        ...prev,
-        auditEvents: appendAudit(prev, {
-          actorName: user.name,
-          actorRole: 'Faculty',
-          action: 'Auth Sign-In',
-          targetEntity: user.email,
-          targetId: user.id,
-          beforeSummary: 'Signed Out',
-          afterSummary: 'Active Session',
-          reason: 'Authenticated via institutional portal',
-        }),
-      }));
-      return { ok: true, data: user };
     }
-
-    // Failed attempt throttling after 5 failures (FR-AUTH-06)
-    const nextAttempts = auth.failedAttempts + 1;
-    const shouldLock = nextAttempts >= 5;
-    const lockedUntil = shouldLock ? now + 30000 : null;
-    setAuth((prev) => ({
-      ...prev,
-      failedAttempts: shouldLock ? 0 : nextAttempts,
-      lockedUntil,
-    }));
-    if (shouldLock) {
-      setState((prev) => ({
-        ...prev,
-        auditEvents: appendAudit(prev, {
-          actorName: identifier,
-          actorRole: 'Unauthenticated',
-          action: 'Auth Throttled',
-          targetEntity: 'Sign-In Endpoint',
-          targetId: identifier,
-          beforeSummary: '4 Failed Attempts',
-          afterSummary: '30s Temporary Block',
-          reason: 'Repeated invalid sign-in attempts throttled',
-        }),
-      }));
-    }
-    return {
-      ok: false,
-      error: shouldLock
-        ? 'Repeated failed attempts detected. Sign-in temporarily paused for 30 seconds.'
-        : 'Invalid credentials. Please verify your institutional email and password.',
-    };
   };
 
-  const signOut = () => {
-    const prevUser = auth.user;
+  const signOut = async (): Promise<void> => {
+    try {
+      await logoutSession();
+    } catch {
+      // Clear local session state even if server session was already expired
+    }
     setAuth({
       user: null,
       lastActivityAt: Date.now(),
       failedAttempts: 0,
       lockedUntil: null,
     });
-    if (prevUser) {
-      setState((prev) => ({
-        ...prev,
-        auditEvents: appendAudit(prev, {
-          actorName: prevUser.name,
-          actorRole: prevUser.role === 'admin' ? 'College Admin' : 'Faculty',
-          action: 'Auth Sign-Out',
-          targetEntity: prevUser.email,
-          targetId: prevUser.id,
-          beforeSummary: 'Active Session',
-          afterSummary: 'Session Invalidated',
-          reason: 'User signed out',
-        }),
-      }));
-    }
   };
 
-  const expireSessionNow = () => {
+  const expireSessionNow = async (): Promise<void> => {
+    try {
+      await expireSelfSession();
+    } catch {
+      // Clear local session state regardless
+    }
     setAuth((prev) => ({ ...prev, user: null }));
     setSessionExpiredNotice(true);
   };
 
   const dismissSessionExpiredNotice = () => setSessionExpiredNotice(false);
 
-  const recoverCredential = (email: string): ActionResult<string> => {
-    const clean = email.trim().toLowerCase() || 'unknown@college.edu';
-    setState((prev) => ({
-      ...prev,
-      auditEvents: appendAudit(prev, {
-        actorName: clean,
-        actorRole: 'Recovery Flow',
-        action: 'Auth Sign-In',
-        targetEntity: clean,
-        targetId: 'RECOVERY',
-        beforeSummary: 'Password Recovery Requested',
-        afterSummary: 'Single-Use Verification Dispatched',
-        reason: 'Controlled credential recovery initiated',
-      }),
-    }));
-    return {
-      ok: true,
-      data: 'If an active institutional account matches that email, a time-limited recovery link has been logged for administrator approval.',
-    };
+  const recoverCredential = async (email: string): Promise<ActionResult<string>> => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      return {
+        ok: false,
+        code: 'VALIDATION',
+        error: 'Please enter your institutional email address.',
+      };
+    }
+
+    try {
+      const res = await requestCredentialRecovery(cleanEmail);
+      return { ok: true, data: res.message };
+    } catch (err) {
+      return {
+        ok: false,
+        code: 'VALIDATION',
+        error: err instanceof ApiError ? err.message : 'Unable to initiate credential recovery.',
+      };
+    }
   };
 
   const requireAdmin = <T = undefined>(): ActionResult<T> | null => {
@@ -1222,24 +1268,43 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
     return { ok: true };
   };
 
-  const updateInstitutionConfig = (patch: Partial<InstitutionConfig>): ActionResult => {
+  const updateInstitutionConfig = async (
+    patch: Partial<InstitutionConfig>,
+  ): Promise<ActionResult> => {
     const denied = requireAdmin();
     if (denied) return denied;
-    setState((prev) => ({
-      ...prev,
-      institution: { ...prev.institution, ...patch },
-      auditEvents: appendAudit(prev, {
-        actorName: auth.user!.name,
-        actorRole: 'College Admin',
-        action: 'Academic Setup Changed',
-        targetEntity: prev.institution.name,
-        targetId: prev.institution.tenantId,
-        beforeSummary: `Threshold ${prev.institution.attendanceThresholdPercent}% · Timeout ${prev.institution.inactivityTimeoutMinutes}m`,
-        afterSummary: `Threshold ${patch.attendanceThresholdPercent ?? prev.institution.attendanceThresholdPercent}% · Timeout ${patch.inactivityTimeoutMinutes ?? prev.institution.inactivityTimeoutMinutes}m`,
-        reason: 'Updated institution policy settings',
-      }),
-    }));
-    return { ok: true };
+
+    try {
+      const updated = await updateTenantConfigApi({
+        attendanceThresholdPercent: patch.attendanceThresholdPercent,
+        inactivityTimeoutMinutes: patch.inactivityTimeoutMinutes,
+        creditTrackingEnabled: patch.creditTrackingEnabled,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        institution: updated,
+      }));
+
+      try {
+        const events = await fetchAuthAuditEvents();
+        mergeServerAuditEvents(events);
+      } catch {
+        // Non-blocking audit sync
+      }
+
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAuth((prev) => ({ ...prev, user: null }));
+        setSessionExpiredNotice(true);
+      }
+      return {
+        ok: false,
+        code: err instanceof ApiError && err.status === 403 ? 'UNAUTHORIZED' : 'VALIDATION',
+        error: err instanceof ApiError ? err.message : 'Unable to save institution settings.',
+      };
+    }
   };
 
   const exportBackupJson = () => {
@@ -1287,6 +1352,7 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
         auditEvents: state.auditEvents,
         supportTickets: state.supportTickets,
         currentUser: auth.user,
+        authLoading,
         activeRoute,
         navigateTo,
         sessionExpiredNotice,

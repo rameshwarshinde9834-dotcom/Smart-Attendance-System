@@ -31,10 +31,12 @@ export function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryFeedback, setRecoveryFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isRecovering, setIsRecovering] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
   const handleRoleSwitch = (role: 'faculty' | 'admin') => {
@@ -49,24 +51,36 @@ export function SignInPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
     dismissSessionExpiredNotice();
+    setIsSubmitting(true);
 
-    const res = signIn(email, password);
-    if (!res.ok) {
-      setErrorMsg(res.error ?? 'Authentication failed.');
+    try {
+      const res = await signIn(email, password, rememberDevice);
+      if (!res.ok) {
+        setErrorMsg(res.error ?? 'Authentication failed.');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleRecoverySubmit = (e: React.FormEvent) => {
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = recoverCredential(recoveryEmail);
-    if (res.ok) {
-      setRecoveryFeedback({ ok: true, text: res.data ?? 'Recovery request logged.' });
-    } else {
-      setRecoveryFeedback({ ok: false, text: res.error ?? 'Unable to initiate recovery.' });
+    if (isRecovering) return;
+    setIsRecovering(true);
+    try {
+      const res = await recoverCredential(recoveryEmail);
+      if (res.ok) {
+        setRecoveryFeedback({ ok: true, text: res.data ?? 'Recovery request logged.' });
+      } else {
+        setRecoveryFeedback({ ok: false, text: res.error ?? 'Unable to initiate recovery.' });
+      }
+    } finally {
+      setIsRecovering(false);
     }
   };
 
@@ -260,10 +274,11 @@ export function SignInPage() {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-primary text-on-primary text-sm font-medium rounded-lg hover:bg-primary-container transition-colors flex items-center justify-center gap-2 shadow-sm whitespace-nowrap"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 bg-primary text-on-primary text-sm font-medium rounded-lg hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-sm whitespace-nowrap"
             >
               <LogIn className="w-4 h-4" />
-              <span>Secure Sign-In</span>
+              <span>{isSubmitting ? 'Signing In...' : 'Secure Sign-In'}</span>
             </button>
           </form>
 
@@ -355,9 +370,10 @@ export function SignInPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isRecovering}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Request Recovery
+                  {isRecovering ? 'Submitting...' : 'Request Recovery'}
                 </button>
               </div>
             </form>
@@ -388,8 +404,8 @@ export function SignInPage() {
               </p>
               <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant space-y-1.5 text-xs">
                 <p className="font-semibold text-on-surface">Demo Accounts Available:</p>
-                <p>Faculty: prof.elena.vance@college.edu (any 4+ char password)</p>
-                <p>Admin: admin.james.thornton@college.edu (any 4+ char password)</p>
+                <p>Faculty: prof.elena.vance@college.edu / campus2026</p>
+                <p>Admin: admin.james.thornton@college.edu / admin2026</p>
               </div>
               <p className="text-xs">
                 If your account has been deactivated, please contact the Academic Registrar office.

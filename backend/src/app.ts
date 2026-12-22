@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
@@ -6,6 +7,7 @@ import type { AppConfig } from '@/config/env.js';
 import { createErrorHandler } from '@/middleware/errorHandler.js';
 import { notFoundHandler } from '@/middleware/notFoundHandler.js';
 import { createRequestContextMiddleware } from '@/middleware/requestContext.js';
+import type { LoginRateLimiter } from '@/modules/auth/auth.middleware.js';
 import type { DatabaseReadinessResult } from '@/routes/health.routes.js';
 import { registerRoutes } from '@/routes/index.js';
 
@@ -13,6 +15,7 @@ export interface CreateAppOptions {
   config: AppConfig;
   logger?: AppLogger;
   checkDatabaseReadiness?: () => Promise<DatabaseReadinessResult>;
+  loginRateLimiter?: LoginRateLimiter;
 }
 
 /**
@@ -36,11 +39,13 @@ export function createApp(options: CreateAppOptions): Express {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  app.use(cookieParser());
   app.use(createRequestContextMiddleware(logger));
 
   registerRoutes(app, {
     config,
     checkDatabaseReadiness: options.checkDatabaseReadiness,
+    loginRateLimiter: options.loginRateLimiter,
   });
 
   app.use(notFoundHandler);

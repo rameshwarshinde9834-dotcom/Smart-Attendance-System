@@ -2,19 +2,20 @@
 
 ## Overview
 
-This directory contains the shared backend foundation for the **Smart Attendance Management System** modular monolith. It currently provides:
+This directory contains the backend modular monolith for the **Smart Attendance Management System**, including the shared foundation and **Module 1 (Authentication, Sessions, Tenant Configuration, RBAC & Security Audit)**:
 
 - Validated runtime environment configuration
 - Express application construction separated from HTTP server startup
 - Structured JSON logging with correlation/request IDs and sensitive-field redaction
 - Standardized API response and error envelopes
-- Centralized error handling (operational errors, validation errors, malformed JSON, 404s, unexpected failures)
-- MongoDB/Mongoose connection lifecycle management and migration runner infrastructure
-- Tenant-context scoping utilities for future tenant-aware repositories
+- Centralized error handling (operational errors, validation errors, malformed JSON, 404s, throttling `429`, unexpected failures)
+- MongoDB/Mongoose connection lifecycle management, index migrations, and baseline seed script (`db:seed`)
+- Tenant-context scoping utilities for tenant-aware repositories
+- Module 1 endpoints (`/api/v1/auth/*`, `/api/v1/tenants/*`) with `HttpOnly` cookie sessions, CSRF protection, inactivity expiry, throttling, credential recovery, RBAC, and audit logging
 - Liveness (`/health`, `/api/v1/health`) and database readiness (`/health/ready`, `/api/v1/health/ready`) endpoints
-- Automated foundation test suite, TypeScript build, ESLint, and Prettier tooling
+- Automated foundation and Module 1 integration tests (Vitest + Supertest + `mongodb-memory-server`), TypeScript build, ESLint, and Prettier tooling
 
-No business modules (authentication, institutions, academic setup, faculty, students, attendance, reporting, or audit) are implemented in this phase.
+Modules 2+ (academic setup, faculty management, student roster, lecture attendance, reporting) remain pending for subsequent phases.
 
 ## Technology Stack
 
@@ -147,6 +148,7 @@ Database commands (require a reachable `MONGODB_URI`):
 ```bash
 npm run db:status
 npm run db:migrate
+npm run db:seed
 ```
 
 ## Testing & Quality Commands

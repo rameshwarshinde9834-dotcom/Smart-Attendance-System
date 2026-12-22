@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { AppError, ErrorCode } from '@/common/errors.js';
+import { AppError, ErrorCode, TooManyRequestsError } from '@/common/errors.js';
 import { buildErrorResponse } from '@/common/httpResponse.js';
 import type { AppLogger } from '@/common/logger.js';
 
@@ -45,6 +45,10 @@ export function createErrorHandler(logger: AppLogger, isProduction: boolean): Er
           : err.message;
 
       const safeDetails = isProduction && err.statusCode >= 500 ? undefined : err.details;
+
+      if (err instanceof TooManyRequestsError && err.retryAfterSeconds !== undefined) {
+        res.setHeader('Retry-After', String(err.retryAfterSeconds));
+      }
 
       res.status(err.statusCode).json(
         buildErrorResponse({

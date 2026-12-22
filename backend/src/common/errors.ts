@@ -6,6 +6,7 @@ export const ErrorCode = {
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
+  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   DATABASE_ERROR: 'DATABASE_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
@@ -117,6 +118,30 @@ export class ConflictError extends AppError {
       message,
       details,
     });
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  public readonly retryAfterSeconds?: number;
+
+  constructor(
+    message = 'Too many requests. Please try again later.',
+    retryAfterSeconds?: number,
+    details?: unknown,
+  ) {
+    super({
+      statusCode: 429,
+      code: ErrorCode.TOO_MANY_REQUESTS,
+      message,
+      details:
+        retryAfterSeconds !== undefined
+          ? {
+              ...(typeof details === 'object' && details !== null ? details : {}),
+              retryAfterSeconds,
+            }
+          : details,
+    });
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

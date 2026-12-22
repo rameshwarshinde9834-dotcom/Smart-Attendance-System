@@ -3,6 +3,12 @@ import mongoose from 'mongoose';
 import { createLogger } from '@/common/logger.js';
 import { loadConfig } from '@/config/env.js';
 import { connectDatabase, disconnectDatabase } from '@/database/connection.js';
+import { AuditEventModel } from '@/modules/audit/audit.model.js';
+import { TenantMembershipModel } from '@/modules/auth/membership.model.js';
+import { RecoveryTokenModel } from '@/modules/auth/recoveryToken.model.js';
+import { SessionModel } from '@/modules/auth/session.model.js';
+import { UserModel } from '@/modules/auth/user.model.js';
+import { TenantModel } from '@/modules/tenant/tenant.model.js';
 
 export interface Migration {
   id: string;
@@ -22,7 +28,22 @@ const MIGRATIONS_COLLECTION = '_migrations';
  * Foundation migration registry.
  * Intentionally empty until business modules introduce domain collections/indexes.
  */
-export const foundationMigrations: Migration[] = [];
+export const foundationMigrations: Migration[] = [
+  {
+    id: '001-module1-auth-tenant-indexes',
+    name: 'Ensure indexes for tenants, users, memberships, sessions, recovery tokens, and audit events',
+    up: async () => {
+      await Promise.all([
+        TenantModel.createIndexes(),
+        UserModel.createIndexes(),
+        TenantMembershipModel.createIndexes(),
+        SessionModel.createIndexes(),
+        RecoveryTokenModel.createIndexes(),
+        AuditEventModel.createIndexes(),
+      ]);
+    },
+  },
+];
 
 export async function getMigrationStatus(
   db: mongoose.mongo.Db,

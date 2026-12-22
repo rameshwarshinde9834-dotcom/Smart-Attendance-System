@@ -2,11 +2,9 @@
 
 ## Completed
 - [x] Backend foundation structure, runtime config, logging, error handling, DB connection/migration scaffold, routing foundation, health endpoints, tests, and documentation (`backend/`).
+- [x] **Module 1**: Institution / Tenant configuration, Identity, Adaptive Password Hashing, Server-Managed Sessions (`HttpOnly` cookie + CSRF + Inactivity Expiry), Tenant Membership & Last-Admin Guard, RBAC Middleware, Credential Recovery, Security Audit Trail, Seed CLI, and Frontend API integration.
 
 ## Pending — Business Modules (To Be Implemented Individually When Requested)
-- [ ] Institution / Tenant lifecycle & configuration module
-- [ ] Identity, Authentication, Sessions & Tenant Membership module
-- [ ] Authorization (RBAC + faculty assignment scope) module
 - [ ] Academic Setup module (academic periods, classes/divisions, subjects)
 - [ ] Faculty Management & Assignments module
 - [ ] Student Roster & Enrollments module

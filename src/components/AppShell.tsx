@@ -129,7 +129,7 @@ export function AppShell({ children }: AppShellProps) {
             </button>
             <button
               type="button"
-              onClick={signOut}
+              onClick={() => void signOut()}
               className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-error hover:bg-error-container hover:text-on-error-container transition-colors whitespace-nowrap"
             >
               <LogOut className="w-4 h-4 shrink-0" />
@@ -219,7 +219,7 @@ export function AppShell({ children }: AppShellProps) {
               </button>
               <button
                 type="button"
-                onClick={signOut}
+                onClick={() => void signOut()}
                 className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-error hover:bg-error-container"
               >
                 <LogOut className="w-4 h-4" />

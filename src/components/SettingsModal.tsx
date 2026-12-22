@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Download, RotateCcw, Settings, ShieldAlert, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2, Download, RotateCcw, Settings, ShieldAlert, X } from 'lucide-react';
 import { useAttendance } from '../store/AttendanceContext';
 
 interface SettingsModalProps {
@@ -21,21 +21,47 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [timeoutMins, setTimeoutMins] = useState(institution.inactivityTimeoutMinutes);
   const [creditTracking, setCreditTracking] = useState(institution.creditTrackingEnabled);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setThreshold(institution.attendanceThresholdPercent);
+      setTimeoutMins(institution.inactivityTimeoutMinutes);
+      setCreditTracking(institution.creditTrackingEnabled);
+      setSavedMsg(null);
+      setErrorMsg(null);
+    }
+  }, [
+    open,
+    institution.attendanceThresholdPercent,
+    institution.inactivityTimeoutMinutes,
+    institution.creditTrackingEnabled,
+  ]);
 
   if (!open || !currentUser) return null;
 
   const isAdmin = currentUser.role === 'admin';
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
-    const res = updateInstitutionConfig({
-      attendanceThresholdPercent: Number(threshold),
-      inactivityTimeoutMinutes: Number(timeoutMins),
-      creditTrackingEnabled: creditTracking,
-    });
-    if (res.ok) {
-      setSavedMsg('Institutional policy settings saved and recorded in the audit log.');
+    if (!isAdmin || isSaving) return;
+    setSavedMsg(null);
+    setErrorMsg(null);
+    setIsSaving(true);
+    try {
+      const res = await updateInstitutionConfig({
+        attendanceThresholdPercent: Number(threshold),
+        inactivityTimeoutMinutes: Number(timeoutMins),
+        creditTrackingEnabled: creditTracking,
+      });
+      if (res.ok) {
+        setSavedMsg('Institutional policy settings saved and recorded in the audit log.');
+      } else {
+        setErrorMsg(res.error ?? 'Unable to save policy settings.');
+      }
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -135,12 +161,20 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </div>
             )}
 
+            {errorMsg && (
+              <div className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                disabled={isSaving}
+                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Save Policy Settings
+                {isSaving ? 'Saving...' : 'Save Policy Settings'}
               </button>
             </div>
           </form>
@@ -171,7 +205,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               type="button"
               onClick={() => {
                 onClose();
-                expireSessionNow();
+                void expireSessionNow();
               }}
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary"
             >

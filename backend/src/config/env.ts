@@ -33,6 +33,14 @@ const envSchema = z.object({
     ),
   MONGODB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
   MONGODB_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(200).default(10),
+  AUTH_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  AUTH_REMEMBER_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+  AUTH_COOKIE_NAME: z.string().trim().min(1).default('sa_session'),
+  AUTH_CSRF_COOKIE_NAME: z.string().trim().min(1).default('sa_csrf'),
+  AUTH_COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  AUTH_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(5),
+  AUTH_LOCKOUT_SECONDS: z.coerce.number().int().min(1).max(86400).default(300),
+  AUTH_RECOVERY_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
 });
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
@@ -51,6 +59,16 @@ export interface AppConfig {
     uri: string;
     connectTimeoutMs: number;
     maxPoolSize: number;
+  };
+  auth: {
+    sessionTtlHours: number;
+    rememberTtlHours: number;
+    cookieName: string;
+    csrfCookieName: string;
+    cookieSecure: boolean;
+    maxFailedAttempts: number;
+    lockoutSeconds: number;
+    recoveryTtlMinutes: number;
   };
 }
 
@@ -90,6 +108,19 @@ export function parseConfig(rawEnv: Record<string, string | undefined>): AppConf
       uri: data.MONGODB_URI,
       connectTimeoutMs: data.MONGODB_CONNECT_TIMEOUT_MS,
       maxPoolSize: data.MONGODB_MAX_POOL_SIZE,
+    },
+    auth: {
+      sessionTtlHours: data.AUTH_SESSION_TTL_HOURS,
+      rememberTtlHours: data.AUTH_REMEMBER_TTL_HOURS,
+      cookieName: data.AUTH_COOKIE_NAME,
+      csrfCookieName: data.AUTH_CSRF_COOKIE_NAME,
+      cookieSecure:
+        data.AUTH_COOKIE_SECURE !== undefined
+          ? data.AUTH_COOKIE_SECURE === 'true'
+          : data.NODE_ENV === 'production',
+      maxFailedAttempts: data.AUTH_MAX_FAILED_ATTEMPTS,
+      lockoutSeconds: data.AUTH_LOCKOUT_SECONDS,
+      recoveryTtlMinutes: data.AUTH_RECOVERY_TTL_MINUTES,
     },
   };
 }
