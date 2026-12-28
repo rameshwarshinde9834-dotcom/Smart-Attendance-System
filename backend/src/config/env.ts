@@ -38,6 +38,7 @@ const envSchema = z.object({
   AUTH_COOKIE_NAME: z.string().trim().min(1).default('sa_session'),
   AUTH_CSRF_COOKIE_NAME: z.string().trim().min(1).default('sa_csrf'),
   AUTH_COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  AUTH_COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   AUTH_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(5),
   AUTH_LOCKOUT_SECONDS: z.coerce.number().int().min(1).max(86400).default(300),
   AUTH_RECOVERY_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
@@ -66,6 +67,7 @@ export interface AppConfig {
     cookieName: string;
     csrfCookieName: string;
     cookieSecure: boolean;
+    cookieSameSite: 'lax' | 'strict' | 'none';
     maxFailedAttempts: number;
     lockoutSeconds: number;
     recoveryTtlMinutes: number;
@@ -115,9 +117,12 @@ export function parseConfig(rawEnv: Record<string, string | undefined>): AppConf
       cookieName: data.AUTH_COOKIE_NAME,
       csrfCookieName: data.AUTH_CSRF_COOKIE_NAME,
       cookieSecure:
-        data.AUTH_COOKIE_SECURE !== undefined
-          ? data.AUTH_COOKIE_SECURE === 'true'
-          : data.NODE_ENV === 'production',
+        data.AUTH_COOKIE_SAMESITE === 'none'
+          ? true
+          : data.AUTH_COOKIE_SECURE !== undefined
+            ? data.AUTH_COOKIE_SECURE === 'true'
+            : data.NODE_ENV === 'production',
+      cookieSameSite: data.AUTH_COOKIE_SAMESITE,
       maxFailedAttempts: data.AUTH_MAX_FAILED_ATTEMPTS,
       lockoutSeconds: data.AUTH_LOCKOUT_SECONDS,
       recoveryTtlMinutes: data.AUTH_RECOVERY_TTL_MINUTES,

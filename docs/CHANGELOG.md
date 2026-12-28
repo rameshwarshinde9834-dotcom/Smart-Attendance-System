@@ -43,3 +43,11 @@
 - Added `004-module4-students-attendance-support-indexes` migration (`src/database/migrate.ts`) and `seedModule4Baseline()` (`src/database/seed.ts`).
 - Replaced all remaining local/`localStorage` dummy state in frontend (`src/api/studentApi.ts`, `src/api/attendanceApi.ts`, `src/api/reportsAndSupportApi.ts`, `src/store/AttendanceContext.tsx`, `StudentRosterPage.tsx`, `TakeAttendancePage.tsx`, `SessionDetailModal.tsx`, `SupportModal.tsx`, `SettingsModal.tsx`, `AdminDashboard.tsx`, `ReportsOversightPage.tsx`, `AuditHistoryPage.tsx`).
 - Updated root `README.md`, `backend/README.md`, and `docs/*`; verified full backend (`format:check`, `typecheck`, `lint`, `build`, 10 test files / 49 Vitest tests passing) and frontend (`tsc --noEmit`, `vite build`).
+
+
+## 2026-12-28 — Full PHP-to-MERN Parity, Security Hardening & Final Release
+- **Security & Auth**: Removed hardcoded Admin/Faculty passwords from `SignInPage.tsx`, added step-2 recovery token confirmation UI, extracted `src/assets/branding.ts`, replaced hardcoded demo dates (`2026-12-16`, static ranges) with dynamic local dates & period bounds, gated `simulateNetworkDrop` to `DEV`, and added URL hash routing in `AttendanceContext.tsx`.
+- **Schemas, Credits & Navigation**: Added Faculty `mobile` + PHP CSV import support (`Name, Subject, Credits, Mobile, Username, Password`), Student `parentName` & `parentMobile`, Subject `assignedClassIds` + standardized `credits * 15` mapping + `SubjectManagementPage.tsx`, `ClassDivision` `yearLevel` (`FY`/`SY`/`TY`), and server-side lecture limit check (`LECTURE_LIMIT_REACHED`).
+- **Excel Upload & Backup Restore**: Added client-side `.csv` / `.xlsx` parser (`src/utils/spreadsheetParser.ts`) and authorized `POST /api/v1/reports/restore` wired into `SettingsModal.tsx`.
+- **Server-Side Reports & Dashboards**: Wired `ReportsOversightPage.tsx` and `AdminDashboard.tsx` to `/api/v1/reports/oversight` and `/api/v1/reports/drilldown`, adding Faculty/Subject/Class/Date/Student tabs, `Lectures Remaining`, `Faculty Overview`, and Faculty → `FY / SY / TY` → Class → Student (`Present`, `Absent`, `Eligible`, `%`) drill-down.
+- **Verification**: Re-verified frontend (`tsc --noEmit`, `vite build`) and backend (`format:check`, `typecheck`, `lint`, `build`, 10 Vitest files / 50 tests passing).

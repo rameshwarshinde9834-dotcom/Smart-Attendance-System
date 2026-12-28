@@ -10,8 +10,8 @@
 
 - `backend/` modular monolith (`src/common/`, `src/config/`, `src/database/`, `src/middleware/`, `src/routes/`, `src/modules/{audit,tenant,auth,academic,faculty,students,attendance,reports,support}/`).
 - Database index migrations `001` through `004` in `backend/src/database/migrate.ts` and idempotent full baseline seed (`seedModule1Baseline`..`seedModule4Baseline`) in `backend/src/database/seed.ts`.
-- Full automated backend test suite (`tests/foundation/` + `tests/modules/`: 10 test files, 49 tests passing against real `MongoMemoryServer`), plus `format:check`, `typecheck`, `lint`, and `build`.
-- Complete frontend API integration (`src/api/client.ts`, `authApi.ts`, `academicApi.ts`, `facultyApi.ts`, `studentApi.ts`, `attendanceApi.ts`, `reportsAndSupportApi.ts`) wired into `src/store/AttendanceContext.tsx` and all React pages/modals with zero `localStorage` or in-memory dummy persistence, verified via `tsc --noEmit` and `vite build`.
+- Full automated backend test suite (`tests/foundation/` + `tests/modules/`: 10 test files, 50 tests passing against real `MongoMemoryServer`), plus `format:check`, `typecheck`, `lint`, and `build`.
+- Complete frontend API integration (`src/api/client.ts`, `authApi.ts`, `academicApi.ts`, `facultyApi.ts`, `studentApi.ts`, `attendanceApi.ts`, `reportsAndSupportApi.ts`) wired into `src/store/AttendanceContext.tsx` and all React pages/modals (including `SubjectManagementPage.tsx`, `.csv`/`.xlsx` upload via `src/utils/spreadsheetParser.ts`, server-side oversight + `FY`/`SY`/`TY` drilldown, and backup export/restore), verified via `tsc --noEmit` and `vite build`.
 - Root `README.md`, `backend/README.md`, `docs/TODO.md`, `docs/DECISIONS.md`, and `docs/CHANGELOG.md` updated for release.
 
 ## In Progress

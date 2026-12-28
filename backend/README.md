@@ -108,13 +108,13 @@ npm start            # Run node dist/server.js
 - **Faculty (`/api/v1/faculty`)**: `GET /overview`, `GET /`, `POST /`, `PATCH /:id`, `PATCH /:id/status`, `POST /import/preview`, `POST /import`, `GET /assignments`, `POST /assignments`, `PATCH /assignments/:id/end`
 - **Students (`/api/v1/students`)**: `GET /`, `POST /`, `PATCH /:id`, `POST /import/preview`, `POST /import`
 - **Attendance (`/api/v1/attendance`)**: `GET /sessions`, `GET /sessions/by-idempotency/:key`, `GET /sessions/:id`, `POST /sessions`, `PATCH /sessions/:id/correct`
-- **Reports (`/api/v1/reports`)**: `GET /oversight`, `GET /drilldown`, `GET /backup`, `POST /export-log`
+- **Reports (`/api/v1/reports`)**: `GET /oversight`, `GET /drilldown`, `GET /backup`, `POST /restore`, `POST /export-log`
 - **Support (`/api/v1/support`)**: `GET /`, `POST /`
 
 ## Testing & Quality Commands
 
 ```bash
-npm test             # Run Vitest suite (10 files, 49 tests)
+npm test             # Run Vitest suite (10 files, 50 tests)
 npm run test:watch   # Watch mode
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint across src and tests
@@ -130,3 +130,17 @@ npm run build        # Compile to dist/
 3. Install production dependencies and build: `npm ci && npm run build`.
 4. Run database index migrations before traffic cutover: `npm run db:migrate` (and optionally `npm run db:seed` for initial baseline setup in non-production/demo environments).
 5. Run `npm start` behind a TLS-terminating reverse proxy (Nginx, Caddy, ALB, or Cloud Run) forwarding `X-Forwarded-Proto` (`trust proxy` is enabled in `src/app.ts`) and configure `/health` and `/health/ready` health checks.
+
+## Vercel Deployment (Serverless Backend + Frontend SPA)
+
+1. **Backend Project on Vercel** (`Root Directory` = `backend`):
+   - `backend/vercel.json` and `backend/api/index.js` route all requests to the lazy-connecting Express serverless handler in `src/vercel.ts` (`dist/vercel.js`).
+   - Required Vercel Environment Variables for the backend project:
+     - `NODE_ENV=production`
+     - `MONGODB_URI=<your MongoDB Atlas connection string>`
+     - `CORS_ORIGIN=https://<your-frontend-domain>.vercel.app`
+     - `AUTH_COOKIE_SECURE=true`
+     - `AUTH_COOKIE_SAMESITE=none` *(required when frontend and backend are on separate `*.vercel.app` domains; use `lax` if proxied on the same domain)*
+2. **Frontend Project on Vercel** (`Root Directory` = `.` repository root):
+   - Set `VITE_API_BASE_URL=https://<your-backend-domain>.vercel.app/api/v1` in Vercel Environment Variables before building.
+   - Root `vercel.json` provides SPA fallback routing cleanly.

@@ -1,7 +1,7 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
-import helmet from 'helmet';
+import express, { type Express, type RequestHandler } from 'express';
+import * as helmetModule from 'helmet';
 import { getLogger, type AppLogger } from '@/common/logger.js';
 import type { AppConfig } from '@/config/env.js';
 import { createErrorHandler } from '@/middleware/errorHandler.js';
@@ -18,13 +18,30 @@ export interface CreateAppOptions {
   loginRateLimiter?: LoginRateLimiter;
 }
 
+type HelmetFactory = () => RequestHandler;
+
+function resolveHelmetFactory(): HelmetFactory {
+  const mod: unknown = helmetModule;
+  if (typeof mod === 'function') {
+    return mod as HelmetFactory;
+  }
+  if (typeof mod === 'object' && mod !== null && 'default' in mod) {
+    const candidate = (mod as { default?: unknown }).default;
+    if (typeof candidate === 'function') {
+      return candidate as HelmetFactory;
+    }
+  }
+  throw new Error('Unable to initialize helmet middleware');
+}
+
 /**
  * Constructs and configures the Express application without binding a network port.
- * Importable directly by automated tests.
+ * Importable directly by automated tests and serverless runtimes.
  */
 export function createApp(options: CreateAppOptions): Express {
   const { config } = options;
   const logger = options.logger ?? getLogger();
+  const helmet = resolveHelmetFactory();
 
   const app = express();
   app.disable('x-powered-by');

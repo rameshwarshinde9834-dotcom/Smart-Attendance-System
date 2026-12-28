@@ -29,13 +29,13 @@ declare module 'express-serve-static-core' {
 export function clearAuthCookies(res: Response, config: AppConfig): void {
   res.clearCookie(config.auth.cookieName, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.auth.cookieSameSite,
     secure: config.auth.cookieSecure,
     path: '/',
   });
   res.clearCookie(config.auth.csrfCookieName, {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite: config.auth.cookieSameSite,
     secure: config.auth.cookieSecure,
     path: '/',
   });
@@ -50,14 +50,14 @@ export function setAuthCookies(
 ): void {
   res.cookie(config.auth.cookieName, rawSessionToken, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: config.auth.cookieSameSite,
     secure: config.auth.cookieSecure,
     expires: expiresAt,
     path: '/',
   });
   res.cookie(config.auth.csrfCookieName, csrfToken, {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite: config.auth.cookieSameSite,
     secure: config.auth.cookieSecure,
     expires: expiresAt,
     path: '/',
