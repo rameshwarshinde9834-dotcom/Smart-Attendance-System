@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, RotateCcw, Settings, ShieldAlert, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, RotateCcw, Settings, ShieldAlert, Upload, X } from 'lucide-react';
 import { useAttendance } from '../store/AttendanceContext';
 
 interface SettingsModalProps {
@@ -13,7 +13,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     institution,
     updateInstitutionConfig,
     exportBackupJson,
-    resetDemoData,
+    restoreBackupJson,
+    refreshWorkspaceData,
     expireSessionNow,
   } = useAttendance();
 
@@ -65,17 +66,52 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     }
   };
 
-  const handleDownloadBackup = () => {
-    const json = exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `attendance-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  const handleDownloadBackup = async () => {
+    if (isSaving) return;
+    setErrorMsg(null);
+    setSavedMsg(null);
+    setIsSaving(true);
+    try {
+      const res = await exportBackupJson();
+      if (!res.ok || !res.data) {
+        setErrorMsg(res.error ?? 'Unable to export backup.');
+        return;
+      }
+      const blob = new Blob([res.data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `attendance-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setSavedMsg('Institutional backup exported and recorded in the audit log.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !isAdmin || isSaving) return;
+    setErrorMsg(null);
+    setSavedMsg(null);
+    setIsSaving(true);
+    try {
+      const text = await file.text();
+      const res = await restoreBackupJson(text);
+      if (!res.ok || !res.data) {
+        setErrorMsg(res.error ?? 'Unable to restore backup file.');
+        return;
+      }
+      setSavedMsg(
+        `Backup restored cleanly (${res.data.students ?? 0} students, ${res.data.sessions ?? 0} sessions, ${res.data.subjects ?? 0} subjects).`,
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -192,14 +228,28 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           </h3>
           <div className="flex flex-wrap gap-2.5">
             {isAdmin && (
-              <button
-                type="button"
-                onClick={handleDownloadBackup}
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export JSON Backup</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void handleDownloadBackup()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export JSON Backup</span>
+                </button>
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Restore JSON Backup</span>
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    disabled={isSaving}
+                    onChange={(e) => void handleRestoreFile(e)}
+                    className="hidden"
+                  />
+                </label>
+              </>
             )}
             <button
               type="button"
@@ -214,14 +264,16 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </button>
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => {
-                resetDemoData();
-                setSavedMsg('Demo dataset restored to initial baseline.');
+                void refreshWorkspaceData().then(() => {
+                  setSavedMsg('Workspace synchronized with server database.');
+                });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-error hover:bg-error-container"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Demo Data</span>
+              <span>Sync Server Data</span>
             </button>
           </div>
         </div>

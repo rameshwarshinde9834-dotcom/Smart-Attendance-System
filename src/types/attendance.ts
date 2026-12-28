@@ -2,9 +2,10 @@ export type UserRole = 'admin' | 'faculty';
 
 export type AdminRoute =
   | 'overview'
+  | 'faculty'
+  | 'subjects'
   | 'academic-setup'
   | 'students'
-  | 'faculty'
   | 'reports'
   | 'audit';
 
@@ -56,6 +57,7 @@ export interface ClassDivision {
   division: string;
   department: string;
   academicYear: string;
+  yearLevel?: 'FY' | 'SY' | 'TY';
   coordinatorName: string;
   status: ActiveStatus;
 }
@@ -68,6 +70,7 @@ export interface Subject {
   department: string;
   credits: number;
   plannedLectures: number;
+  assignedClassIds?: string[];
   status: ActiveStatus;
 }
 
@@ -80,6 +83,7 @@ export interface FacultyMember {
   email: string;
   department: string;
   title: string;
+  mobile?: string;
   status: FacultyAccountStatus;
   avatarUrl?: string;
 }
@@ -103,6 +107,8 @@ export interface Student {
   rollNo: string;
   name: string;
   email: string;
+  parentName?: string;
+  parentMobile?: string;
   classId: string;
   periodId: string;
   status: StudentStatus;

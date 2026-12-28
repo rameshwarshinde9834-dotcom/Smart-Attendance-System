@@ -43,6 +43,11 @@ const tenantMembershipSchema = new Schema(
       trim: true,
       default: undefined,
     },
+    mobile: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
     facultyId: {
       type: String,
       trim: true,
@@ -58,6 +63,7 @@ const tenantMembershipSchema = new Schema(
 // Architecture Section 7: one membership per user per tenant
 tenantMembershipSchema.index({ tenantId: 1, userId: 1 }, { unique: true });
 tenantMembershipSchema.index({ tenantId: 1, employeeId: 1 }, { unique: true, sparse: true });
+tenantMembershipSchema.index({ tenantId: 1, facultyId: 1 }, { unique: true, sparse: true });
 
 export type TenantMembershipDocument = InferSchemaType<typeof tenantMembershipSchema> & {
   _id: mongoose.Types.ObjectId;

@@ -18,6 +18,7 @@ export function SessionDetailModal() {
   const [targetOutcome, setTargetOutcome] = useState<AttendanceOutcome>('Present');
   const [reason, setReason] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const session = useMemo(
     () => sessions.find((s) => s.id === selectedSessionForDetailId) ?? null,
@@ -49,25 +50,30 @@ export function SessionDetailModal() {
     setFeedback(null);
   };
 
-  const submitCorrection = (e: React.FormEvent) => {
+  const submitCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingStudentId) return;
-    const res = correctAttendanceOutcome({
-      sessionId: session.id,
-      studentId: editingStudentId,
-      newOutcome: targetOutcome,
-      reason,
-    });
-    if (!res.ok) {
-      setFeedback({ ok: false, text: res.error ?? 'Could not save correction.' });
-      return;
+    if (!editingStudentId || isSaving) return;
+    setIsSaving(true);
+    try {
+      const res = await correctAttendanceOutcome({
+        sessionId: session.id,
+        studentId: editingStudentId,
+        newOutcome: targetOutcome,
+        reason,
+      });
+      if (!res.ok) {
+        setFeedback({ ok: false, text: res.error ?? 'Could not save correction.' });
+        return;
+      }
+      setFeedback({
+        ok: true,
+        text: 'Attendance updated and appended to the institutional audit ledger.',
+      });
+      setEditingStudentId(null);
+      setReason('');
+    } finally {
+      setIsSaving(false);
     }
-    setFeedback({
-      ok: true,
-      text: 'Attendance updated and appended to the institutional audit ledger.',
-    });
-    setEditingStudentId(null);
-    setReason('');
   };
 
   return (
@@ -213,9 +219,10 @@ export function SessionDetailModal() {
               <div className="flex justify-end gap-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-xs font-medium hover:bg-primary-container"
+                  disabled={isSaving}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-xs font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Confirm Correction &amp; Log Audit
+                  {isSaving ? 'Saving...' : 'Confirm Correction & Log Audit'}
                 </button>
               </div>
             </form>

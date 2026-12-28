@@ -2,20 +2,13 @@
 
 ## Overview
 
-This directory contains the backend modular monolith for the **Smart Attendance Management System**, including the shared foundation and **Module 1 (Authentication, Sessions, Tenant Configuration, RBAC & Security Audit)**:
+This directory contains the complete backend modular monolith for the **Smart Attendance Management System**, encompassing the shared foundation and all four business modules:
 
-- Validated runtime environment configuration
-- Express application construction separated from HTTP server startup
-- Structured JSON logging with correlation/request IDs and sensitive-field redaction
-- Standardized API response and error envelopes
-- Centralized error handling (operational errors, validation errors, malformed JSON, 404s, throttling `429`, unexpected failures)
-- MongoDB/Mongoose connection lifecycle management, index migrations, and baseline seed script (`db:seed`)
-- Tenant-context scoping utilities for tenant-aware repositories
-- Module 1 endpoints (`/api/v1/auth/*`, `/api/v1/tenants/*`) with `HttpOnly` cookie sessions, CSRF protection, inactivity expiry, throttling, credential recovery, RBAC, and audit logging
-- Liveness (`/health`, `/api/v1/health`) and database readiness (`/health/ready`, `/api/v1/health/ready`) endpoints
-- Automated foundation and Module 1 integration tests (Vitest + Supertest + `mongodb-memory-server`), TypeScript build, ESLint, and Prettier tooling
-
-Modules 2+ (academic setup, faculty management, student roster, lecture attendance, reporting) remain pending for subsequent phases.
+- **Foundation**: Validated runtime configuration, Express app factory separated from server bootstrap, Pino structured logging with redaction & correlation IDs, standardized response/error envelopes, centralized error handling, Mongoose lifecycle & `_migrations` runner, `TenantContext` scoping, and liveness/readiness probes.
+- **Module 1 (Auth, Tenant & Security Audit)**: Adaptive `crypto.scrypt` hashing, `HttpOnly` + `SameSite=Lax` cookie sessions, double-submit CSRF protection, inactivity expiry, sign-in rate limiting/lockout, credential recovery, server-side RBAC, last-admin guard, and security audit logging (`/api/v1/auth/*`, `/api/v1/tenants/*`).
+- **Module 2 (Academic Setup)**: Tenant-scoped academic periods (date overlap rejection, single active period), classes/divisions, and subjects (`/api/v1/academic/*`).
+- **Module 3 (Faculty Management & Assignments)**: Faculty provisioning with temporary credentials, profile & status lifecycle with immediate session revocation, server-side CSV preview/import, active-only teaching assignments, and role-scoped faculty endpoints (`/api/v1/faculty/*`).
+- **Module 4 (Students, Lecture Attendance, Reports & Support)**: Student roster CRUD, transfers/deactivation preserving history, CSV preview/import, faculty class-scoping (`/api/v1/students/*`); atomic lecture session submission, empty/unmarked roster guards, idempotency replay & lookup, duplicate session rejection, authorized attendance corrections with mandatory reason & audit trail (`/api/v1/attendance/*`); oversight & student drill-down reporting (`N/A` zero-denominator handling), export audit logging, and full-tenant JSON backup (`/api/v1/reports/*`); support ticket persistence (`/api/v1/support/*`).
 
 ## Technology Stack
 
@@ -25,9 +18,9 @@ Modules 2+ (academic setup, faculty management, student roster, lecture attendan
 - **Database & ODM**: MongoDB with Mongoose (`8.x`)
 - **Validation**: Zod
 - **Logging**: Pino
-- **Security Middleware**: Helmet, CORS
-- **Testing**: Vitest + Supertest
-- **Linting & Formatting**: ESLint + Prettier
+- **Security Middleware**: Helmet, CORS (`credentials: true`), cookie-parser
+- **Testing**: Vitest + Supertest + `mongodb-memory-server`
+- **Linting & Formatting**: ESLint (`9.x`) + Prettier
 
 ## Directory Structure
 
@@ -36,142 +29,104 @@ backend/
   src/
     common/           # Shared errors, HTTP response helpers, logger, async handler, tenant scope helper
     config/           # Environment loading and Zod validation
-    database/         # Mongoose connection manager and migration CLI runner
+    database/         # Mongoose connection manager, migration runner (001-004), and baseline seed CLI
     middleware/       # Request correlation/logging, 404 handler, centralized error handler
-    modules/          # Future business modules (documented convention only)
-    routes/           # Central route registration and health/readiness endpoints
+    modules/
+      academic/       # Module 2: AcademicPeriod, ClassDivision, Subject
+      attendance/     # Module 4: LectureSession, AttendanceRecord, atomic repository & corrections
+      audit/          # Shared Security & Operational Audit Trail
+      auth/           # Module 1: Users, Memberships, Sessions, RecoveryTokens, RBAC, CSRF
+      faculty/        # Module 3: Faculty profiles, lifecycle & FacultyAssignments
+      reports/        # Module 4: Oversight aggregation, drilldown, export-log & tenant backup
+      students/       # Module 4: Student roster, transfers & CSV import
+      support/        # Module 4: SupportTicket model & role-scoped endpoints
+      tenant/         # Module 1: Institution & security/policy config
+    routes/           # Central route registration (/api/v1) and health/readiness endpoints
     app.ts            # Importable Express application factory (no port binding)
     server.ts         # Process bootstrap, DB connection, HTTP listen, graceful shutdown
   tests/
-    foundation/       # Automated tests for config, health, errors, tenant scope, and DB client
+    foundation/       # Foundation tests (config, DB, error handling, health, tenant scope)
+    modules/          # Module 1–4 integration and security tests (MongoMemoryServer)
   .env.example        # Example local environment variables
   package.json        # Dependencies and developer scripts
-  tsconfig.json       # TypeScript configuration with @/* path alias
-  tsconfig.build.json # Production build configuration
-  vitest.config.ts    # Vitest test runner configuration
-  eslint.config.mjs   # ESLint configuration
-  .prettierrc         # Prettier formatting rules
 ```
 
 ## Prerequisites
 
 - **Node.js** `>=20.0.0` and **npm**
-- **MongoDB** (`mongod` local instance or MongoDB Atlas / Docker replica set) for running the server and database migrations
+- **MongoDB** (`mongod` local instance, Docker, or MongoDB Atlas)
 
-> Note for Windows PowerShell when script execution policy blocks `npm.ps1`: invoke `npm.cmd` instead of `npm` (e.g. `npm.cmd install`, `npm.cmd test`).
+> Windows PowerShell note: when execution policy blocks `npm.ps1`, run `npm.cmd` instead of `npm`.
 
-## Installation
+## Installation & Configuration
 
 ```bash
 cd backend
 npm install
+cp .env.example .env
 ```
 
-## Configuration
+Key environment variables (`backend/.env`):
 
-1. Copy `.env.example` to `.env`:
+- `NODE_ENV`: `development` | `test` | `production`
+- `PORT`: HTTP port (default `4000`)
+- `APP_NAME`: Service name in logs/health checks (`smart-attendance-backend`)
+- `API_PREFIX`: Base API prefix (`/api/v1`)
+- `CORS_ORIGIN`: Comma-separated allowed browser origins (e.g. `https://app.example.com`)
+- `LOG_LEVEL`: `fatal` | `error` | `warn` | `info` | `debug` | `trace` | `silent`
+- `MONGODB_URI`: **Required** MongoDB URI (`mongodb://...` or `mongodb+srv://...`; use a replica set URI in production for native MongoDB multi-document transactions)
+- `MONGODB_CONNECT_TIMEOUT_MS`, `MONGODB_MAX_POOL_SIZE`
+- `AUTH_SESSION_TTL_HOURS`, `AUTH_REMEMBER_TTL_HOURS`, `AUTH_COOKIE_NAME`, `AUTH_CSRF_COOKIE_NAME`, `AUTH_COOKIE_SECURE` (`true` behind HTTPS in production), `AUTH_MAX_FAILED_ATTEMPTS`, `AUTH_LOCKOUT_SECONDS`, `AUTH_RECOVERY_TTL_MINUTES`
 
-   ```bash
-   cp .env.example .env
-   ```
+## Running Locally & Database Setup
 
-2. Configure the environment variables in `backend/.env`:
-   - `NODE_ENV`: `development` | `test` | `production` (default: `development`)
-   - `PORT`: HTTP port (default: `4000`)
-   - `APP_NAME`: Service name in logs and health responses (default: `smart-attendance-backend`)
-   - `API_PREFIX`: Base API prefix (default: `/api/v1`)
-   - `CORS_ORIGIN`: Comma-separated allowed browser origins (default: `http://localhost:5173,http://localhost:3000`)
-   - `LOG_LEVEL`: `fatal` | `error` | `warn` | `info` | `debug` | `trace` | `silent`
-   - `MONGODB_URI`: **Required** MongoDB connection string (must start with `mongodb://` or `mongodb+srv://`)
-   - `MONGODB_CONNECT_TIMEOUT_MS`: Server selection timeout in ms (default: `5000`)
-   - `MONGODB_MAX_POOL_SIZE`: Mongoose connection pool size (default: `10`)
+Run `npm run dev` directly inside `backend/`. If `MONGODB_URI` points to `127.0.0.1` / `localhost` and no MongoDB service is already running on that port, `npm run dev` automatically starts a persistent local MongoDB `8.3.16` instance in `backend/.data/mongo`, applies pending migrations (`001`–`004`), and seeds baseline data on first launch.
 
-Startup fails fast with a `ConfigError` if required settings (such as `MONGODB_URI`) are missing or invalid.
-
-## Running Locally
-
-Start in development watch mode (requires a reachable MongoDB instance):
+You can also manage the database steps explicitly in separate terminals:
 
 ```bash
-npm run dev
+npm run db:local     # Start persistent local MongoDB manually in Terminal 1
+npm run db:status    # Inspect applied vs pending index migrations (001–004)
+npm run db:migrate   # Apply index migrations
+npm run db:seed      # Idempotently seed baseline institution, users, and Module 1-4 demo data
+npm run dev:raw      # Run tsx watch without auto-starting local MongoDB
 ```
 
-Build and run the compiled production output:
+Production build and start:
 
 ```bash
-npm run build
-npm start
+npm run build        # Compile TypeScript and resolve @/* aliases to dist/
+npm start            # Run node dist/server.js
 ```
 
-### Verification Endpoints
+## API Endpoints Overview
 
-- `GET /health` and `GET /api/v1/health` — Liveness probe returning `200` with service metadata.
-- `GET /health/ready` and `GET /api/v1/health/ready` — Readiness probe verifying MongoDB connectivity and ping (`200` when ready, `503` when unavailable).
-
-### API Response & Error Conventions
-
-Success envelope:
-
-```json
-{
-  "success": true,
-  "data": {},
-  "meta": {
-    "requestId": "uuid-or-x-request-id",
-    "timestamp": "2026-12-18T00:00:00.000Z"
-  }
-}
-```
-
-Error envelope:
-
-```json
-{
-  "success": false,
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "Route GET /api/v1/unknown not found",
-    "requestId": "uuid-or-x-request-id",
-    "timestamp": "2026-12-18T00:00:00.000Z"
-  }
-}
-```
-
-## Database
-
-- Connection management lives in `src/database/connection.ts` using Mongoose with explicit pool size and timeouts.
-- Migration infrastructure lives in `src/database/migrate.ts` using the `_migrations` collection.
-- No business schemas or domain migrations are included in the foundation phase.
-
-Database commands (require a reachable `MONGODB_URI`):
-
-```bash
-npm run db:status
-npm run db:migrate
-npm run db:seed
-```
+- **Health**: `GET /health`, `GET /health/ready`, `GET /api/v1/health`, `GET /api/v1/health/ready`
+- **Auth (`/api/v1/auth`)**: `POST /login`, `POST /recovery/request`, `POST /recovery/confirm`, `GET /me`, `POST /logout`, `POST /session/expire-self`, `GET /memberships`, `PATCH /memberships/:userId`, `GET /audit-events`
+- **Tenant (`/api/v1/tenants`)**: `GET /public`, `GET /current`, `PATCH /current/config`
+- **Academic (`/api/v1/academic`)**: `GET /setup`, `GET /periods`, `POST /periods`, `PATCH /periods/:id/status`, `GET /classes`, `POST /classes`, `PATCH /classes/:id`, `GET /subjects`, `POST /subjects`, `PATCH /subjects/:id`
+- **Faculty (`/api/v1/faculty`)**: `GET /overview`, `GET /`, `POST /`, `PATCH /:id`, `PATCH /:id/status`, `POST /import/preview`, `POST /import`, `GET /assignments`, `POST /assignments`, `PATCH /assignments/:id/end`
+- **Students (`/api/v1/students`)**: `GET /`, `POST /`, `PATCH /:id`, `POST /import/preview`, `POST /import`
+- **Attendance (`/api/v1/attendance`)**: `GET /sessions`, `GET /sessions/by-idempotency/:key`, `GET /sessions/:id`, `POST /sessions`, `PATCH /sessions/:id/correct`
+- **Reports (`/api/v1/reports`)**: `GET /oversight`, `GET /drilldown`, `GET /backup`, `POST /export-log`
+- **Support (`/api/v1/support`)**: `GET /`, `POST /`
 
 ## Testing & Quality Commands
 
 ```bash
-npm test            # Run foundation test suite once (Vitest)
-npm run test:watch  # Run tests in watch mode
-npm run typecheck   # Run TypeScript type checking
-npm run lint        # Run ESLint across src and tests
-npm run format      # Format source and test files with Prettier
-npm run format:check
-npm run build       # Compile TypeScript and rewrite @/* path aliases
+npm test             # Run Vitest suite (10 files, 49 tests)
+npm run test:watch   # Watch mode
+npm run typecheck    # TypeScript check
+npm run lint         # ESLint across src and tests
+npm run format       # Prettier format
+npm run format:check # Prettier check
+npm run build        # Compile to dist/
 ```
 
-## Future Modules
+## Production Deployment
 
-Future business modules will be added individually under `src/modules/<module-name>/` and registered on `apiRouter` inside `src/routes/index.ts`.
-
-Expected per-module structure (using only layers the module needs):
-
-- `<module>.routes.ts`
-- `<module>.controller.ts`
-- `<module>.service.ts`
-- `<module>.repository.ts` (must enforce `TenantContext` via `scopeFilterByTenant`)
-- `<module>.model.ts`
-- `<module>.schema.ts`
+1. Provision a MongoDB Atlas cluster or MongoDB Replica Set and copy its `MONGODB_URI`.
+2. Set `NODE_ENV=production`, `AUTH_COOKIE_SECURE=true` (when served over HTTPS), strong `CORS_ORIGIN` values, and appropriate `LOG_LEVEL=info`.
+3. Install production dependencies and build: `npm ci && npm run build`.
+4. Run database index migrations before traffic cutover: `npm run db:migrate` (and optionally `npm run db:seed` for initial baseline setup in non-production/demo environments).
+5. Run `npm start` behind a TLS-terminating reverse proxy (Nginx, Caddy, ALB, or Cloud Run) forwarding `X-Forwarded-Proto` (`trust proxy` is enabled in `src/app.ts`) and configure `/health` and `/health/ready` health checks.

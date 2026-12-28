@@ -12,7 +12,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { ASSET_CREST_LOGO } from '../data/seedData';
+import { ASSET_CREST_LOGO } from '../assets/branding';
 import { useAttendance } from '../store/AttendanceContext';
 
 export function SignInPage() {
@@ -20,35 +20,32 @@ export function SignInPage() {
     institution,
     signIn,
     recoverCredential,
+    confirmRecovery,
     sessionExpiredNotice,
     dismissSessionExpiredNotice,
     failedAttempts,
   } = useAttendance();
 
-  const [demoRole, setDemoRole] = useState<'faculty' | 'admin'>('faculty');
-  const [email, setEmail] = useState('prof.elena.vance@college.edu');
-  const [password, setPassword] = useState('campus2026');
+  const [portalRoleHint, setPortalRoleHint] = useState<'faculty' | 'admin'>('faculty');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState<'request' | 'confirm'>('request');
   const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoveryToken, setRecoveryToken] = useState('');
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
   const [recoveryFeedback, setRecoveryFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isRecovering, setIsRecovering] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
   const handleRoleSwitch = (role: 'faculty' | 'admin') => {
-    setDemoRole(role);
+    setPortalRoleHint(role);
     setErrorMsg(null);
-    if (role === 'faculty') {
-      setEmail('prof.elena.vance@college.edu');
-      setPassword('campus2026');
-    } else {
-      setEmail('admin.james.thornton@college.edu');
-      setPassword('admin2026');
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,12 +69,27 @@ export function SignInPage() {
     e.preventDefault();
     if (isRecovering) return;
     setIsRecovering(true);
+    setRecoveryFeedback(null);
     try {
-      const res = await recoverCredential(recoveryEmail);
-      if (res.ok) {
-        setRecoveryFeedback({ ok: true, text: res.data ?? 'Recovery request logged.' });
+      if (recoveryMode === 'request') {
+        const res = await recoverCredential(recoveryEmail);
+        if (res.ok) {
+          setRecoveryFeedback({ ok: true, text: res.data ?? 'Recovery request logged.' });
+        } else {
+          setRecoveryFeedback({ ok: false, text: res.error ?? 'Unable to initiate recovery.' });
+        }
       } else {
-        setRecoveryFeedback({ ok: false, text: res.error ?? 'Unable to initiate recovery.' });
+        const res = await confirmRecovery(recoveryToken, recoveryNewPassword);
+        if (res.ok) {
+          setRecoveryFeedback({
+            ok: true,
+            text: res.data ?? 'Password updated. You may now sign in with your new password.',
+          });
+          setRecoveryToken('');
+          setRecoveryNewPassword('');
+        } else {
+          setRecoveryFeedback({ ok: false, text: res.error ?? 'Unable to confirm recovery.' });
+        }
       }
     } finally {
       setIsRecovering(false);
@@ -147,33 +159,33 @@ export function SignInPage() {
             </div>
           )}
 
-          {/* Role Demo Switcher */}
+          {/* Portal Role Switcher */}
           <div
             role="tablist"
-            aria-label="Demo role selector"
+            aria-label="Portal role selector"
             className="bg-surface-container-low p-1 rounded-lg flex gap-1 border border-outline-variant"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={demoRole === 'faculty'}
+              aria-selected={portalRoleHint === 'faculty'}
               onClick={() => handleRoleSwitch('faculty')}
               className={`flex-1 py-2 px-3 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap ${
-                demoRole === 'faculty'
+                portalRoleHint === 'faculty'
                   ? 'bg-surface-container-lowest text-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <UserCheck className="w-4 h-4" />
-              <span>Faculty Demo</span>
+              <span>Faculty Portal</span>
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={demoRole === 'admin'}
+              aria-selected={portalRoleHint === 'admin'}
               onClick={() => handleRoleSwitch('admin')}
               className={`flex-1 py-2 px-3 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap ${
-                demoRole === 'admin'
+                portalRoleHint === 'admin'
                   ? 'bg-surface-container-lowest text-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
@@ -196,7 +208,11 @@ export function SignInPage() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@college.edu"
+                  placeholder={
+                    portalRoleHint === 'admin'
+                      ? 'EMP-ADM-01 or registrar@college.edu'
+                      : 'FAC-101 or faculty@college.edu'
+                  }
                   className="w-full pl-9 pr-3 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
                 />
               </div>
@@ -288,7 +304,7 @@ export function SignInPage() {
               <span>Role-scoped access enforced for {institution.campus}</span>
             </p>
             <p className="text-xs text-outline">
-              Faculty demo: prof.elena.vance@college.edu · Admin demo: admin.james.thornton@college.edu
+              Sign in with your institutional Email or Employee ID.
             </p>
           </div>
         </div>
@@ -325,23 +341,91 @@ export function SignInPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-sm text-on-surface-variant">
-              Enter your institutional email address. Recovery requests are verified and logged in the institutional audit trail.
-            </p>
+
+            <div className="flex gap-1 bg-surface-container-low p-1 rounded-lg border border-outline-variant text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryMode('request');
+                  setRecoveryFeedback(null);
+                }}
+                className={`flex-1 py-1.5 px-2.5 rounded-md transition-colors ${
+                  recoveryMode === 'request'
+                    ? 'bg-surface-container-lowest text-primary shadow-sm'
+                    : 'text-on-surface-variant'
+                }`}
+              >
+                1. Request Token
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryMode('confirm');
+                  setRecoveryFeedback(null);
+                }}
+                className={`flex-1 py-1.5 px-2.5 rounded-md transition-colors ${
+                  recoveryMode === 'confirm'
+                    ? 'bg-surface-container-lowest text-primary shadow-sm'
+                    : 'text-on-surface-variant'
+                }`}
+              >
+                2. Confirm Reset
+              </button>
+            </div>
+
             <form onSubmit={handleRecoverySubmit} noValidate className="space-y-4">
-              <div>
-                <label htmlFor="recovery-email" className="block text-xs font-medium text-on-surface-variant mb-1">
-                  Institutional Email
-                </label>
-                <input
-                  id="recovery-email"
-                  type="text"
-                  value={recoveryEmail}
-                  onChange={(e) => setRecoveryEmail(e.target.value)}
-                  placeholder="name@college.edu"
-                  className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:border-primary"
-                />
-              </div>
+              {recoveryMode === 'request' ? (
+                <>
+                  <p className="text-sm text-on-surface-variant">
+                    Enter your institutional email address to log a verified time-limited recovery request.
+                  </p>
+                  <div>
+                    <label htmlFor="recovery-email" className="block text-xs font-medium text-on-surface-variant mb-1">
+                      Institutional Email
+                    </label>
+                    <input
+                      id="recovery-email"
+                      type="text"
+                      value={recoveryEmail}
+                      onChange={(e) => setRecoveryEmail(e.target.value)}
+                      placeholder="name@college.edu"
+                      className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-on-surface-variant">
+                    Enter your single-use recovery token and choose a new password (minimum 8 characters).
+                  </p>
+                  <div>
+                    <label htmlFor="recovery-token" className="block text-xs font-medium text-on-surface-variant mb-1">
+                      Recovery Token
+                    </label>
+                    <input
+                      id="recovery-token"
+                      type="text"
+                      value={recoveryToken}
+                      onChange={(e) => setRecoveryToken(e.target.value)}
+                      placeholder="Paste single-use recovery token"
+                      className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="recovery-new-pw" className="block text-xs font-medium text-on-surface-variant mb-1">
+                      New Password
+                    </label>
+                    <input
+                      id="recovery-new-pw"
+                      type="password"
+                      value={recoveryNewPassword}
+                      onChange={(e) => setRecoveryNewPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                </>
+              )}
 
               {recoveryFeedback && (
                 <div
@@ -373,7 +457,11 @@ export function SignInPage() {
                   disabled={isRecovering}
                   className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isRecovering ? 'Submitting...' : 'Request Recovery'}
+                  {isRecovering
+                    ? 'Submitting...'
+                    : recoveryMode === 'request'
+                      ? 'Request Recovery'
+                      : 'Update Password'}
                 </button>
               </div>
             </form>
@@ -400,15 +488,10 @@ export function SignInPage() {
             </div>
             <div className="space-y-3 text-sm text-on-surface-variant">
               <p>
-                Only provisioned college administrators and active faculty members can sign in. Students do not sign in directly.
+                Only provisioned college administrators and active faculty members can sign in using their assigned institutional Email or Employee ID. Students do not sign in directly.
               </p>
-              <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant space-y-1.5 text-xs">
-                <p className="font-semibold text-on-surface">Demo Accounts Available:</p>
-                <p>Faculty: prof.elena.vance@college.edu / campus2026</p>
-                <p>Admin: admin.james.thornton@college.edu / admin2026</p>
-              </div>
               <p className="text-xs">
-                If your account has been deactivated, please contact the Academic Registrar office.
+                If you forgot your password or your account has been deactivated, use Credential Recovery or contact the Academic Registrar office.
               </p>
             </div>
             <div className="flex justify-end">

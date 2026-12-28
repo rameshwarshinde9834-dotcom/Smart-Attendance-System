@@ -14,7 +14,11 @@ import {
   Users,
 } from 'lucide-react';
 import { useAttendance } from '../store/AttendanceContext';
-import { buildSessionKey, calculateAttendancePercentage } from '../utils/attendanceMath';
+import {
+  buildSessionKey,
+  calculateAttendancePercentage,
+  getTodayLocalIsoDate,
+} from '../utils/attendanceMath';
 
 export function FacultyDashboard() {
   const {
@@ -31,7 +35,7 @@ export function FacultyDashboard() {
     setSelectedSessionForDetailId,
   } = useAttendance();
 
-  const todayDate = '2026-12-16';
+  const todayDate = getTodayLocalIsoDate();
 
   const myActiveAssignments = useMemo(() => {
     if (!currentUser?.facultyId) return [];
@@ -95,8 +99,9 @@ export function FacultyDashboard() {
             Welcome back, {currentUser.name}
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            Review your assigned subjects, active student rosters, and lecture attendance sessions for{' '}
-            <span className="font-medium text-on-surface">{todayDate}</span>.
+            {currentUser.title}
+            {currentUser.department ? ` · ${currentUser.department}` : ''} ·{' '}
+            <span className="font-medium text-on-surface">{todayDate}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -161,13 +166,13 @@ export function FacultyDashboard() {
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-on-surface-variant">Lectures Recorded</p>
+              <p className="text-xs font-medium text-on-surface-variant">Conducted / Remaining</p>
               <p className="font-display text-2xl font-bold text-on-surface mt-1 tabular-nums">
                 {stats.recordedCount}
                 {institution.creditTrackingEnabled && stats.totalPlanned > 0 ? (
                   <span className="text-sm font-normal text-on-surface-variant">
                     {' '}
-                    / {stats.totalPlanned} planned
+                    / {Math.max(0, stats.totalPlanned - stats.recordedCount)} left
                   </span>
                 ) : null}
               </p>
@@ -178,7 +183,7 @@ export function FacultyDashboard() {
           </div>
           <p className="text-xs text-on-surface-variant mt-3">
             {institution.creditTrackingEnabled
-              ? 'Credit-to-lecture tracking active'
+              ? `${stats.totalPlanned} planned credit lectures (1 credit = 15)`
               : 'Credit tracking disabled by admin'}
           </p>
         </div>

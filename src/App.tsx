@@ -14,6 +14,7 @@ import { FacultyManagementPage } from './components/FacultyManagementPage';
 import { ReportsOversightPage } from './components/ReportsOversightPage';
 import { SignInPage } from './components/SignInPage';
 import { StudentRosterPage } from './components/StudentRosterPage';
+import { SubjectManagementPage } from './components/SubjectManagementPage';
 import { TakeAttendancePage } from './components/TakeAttendancePage';
 import { AttendanceProvider, useAttendance } from './store/AttendanceContext';
 
@@ -48,6 +49,8 @@ function WorkspaceRouter() {
           return <StudentRosterPage />;
         case 'faculty':
           return <FacultyManagementPage />;
+        case 'subjects':
+          return <SubjectManagementPage />;
         case 'reports':
           return <ReportsOversightPage />;
         case 'audit':

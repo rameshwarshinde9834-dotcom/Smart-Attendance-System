@@ -23,6 +23,9 @@ export function AcademicSetupPage() {
     subjects,
     students,
     faculty,
+    academicLoading,
+    academicError,
+    refreshAcademicSetup,
     createAcademicPeriod,
     updateAcademicPeriodStatus,
     createClassDivision,
@@ -38,6 +41,9 @@ export function AcademicSetupPage() {
   const [yearFilter, setYearFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [busyRecordId, setBusyRecordId] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Modals
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
@@ -61,7 +67,7 @@ export function AcademicSetupPage() {
   const [sName, setSName] = useState('');
   const [sDept, setSDept] = useState('Computer Science');
   const [sCredits, setSCredits] = useState(4);
-  const [sPlanned, setSPlanned] = useState(45);
+  const [sPlanned, setSPlanned] = useState(60);
 
   const activeClassesCount = useMemo(
     () => classes.filter((c) => c.status === 'Active').length,
@@ -107,28 +113,37 @@ export function AcademicSetupPage() {
     });
   }, [subjects, deptFilter, searchQuery]);
 
-  const handleCreatePeriod = (e: React.FormEvent) => {
+  const handleCreatePeriod = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = createAcademicPeriod({
-      name: pName,
-      code: pCode,
-      startDate: pStart,
-      endDate: pEnd,
-      status: pStatus,
-    });
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Could not create academic period.' });
-      return;
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await createAcademicPeriod({
+        name: pName,
+        code: pCode,
+        startDate: pStart,
+        endDate: pEnd,
+        status: pStatus,
+      });
+      if (!res.ok) {
+        setModalError(res.error ?? 'Could not create academic period.');
+        return;
+      }
+      setBanner({ ok: true, text: `Academic period "${pName.trim()}" created.` });
+      setPeriodModalOpen(false);
+      setPName('');
+      setPCode('');
+      setPStart('');
+      setPEnd('');
+    } finally {
+      setIsSubmitting(false);
     }
-    setBanner({ ok: true, text: `Academic period "${pName}" created.` });
-    setPeriodModalOpen(false);
-    setPName('');
-    setPCode('');
-    setPStart('');
-    setPEnd('');
   };
 
   const openAddClass = () => {
+    setModalError(null);
     setEditingClassId(null);
     setCName('');
     setCDiv('Div A');
@@ -141,6 +156,7 @@ export function AcademicSetupPage() {
   const openEditClass = (id: string) => {
     const item = classes.find((c) => c.id === id);
     if (!item) return;
+    setModalError(null);
     setEditingClassId(id);
     setCName(item.name);
     setCDiv(item.division);
@@ -150,50 +166,60 @@ export function AcademicSetupPage() {
     setClassModalOpen(true);
   };
 
-  const handleSaveClass = (e: React.FormEvent) => {
+  const handleSaveClass = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = editingClassId
-      ? updateClassDivision(editingClassId, {
-          name: cName,
-          division: cDiv,
-          department: cDept,
-          academicYear: cYear,
-          coordinatorName: cCoord,
-        })
-      : createClassDivision({
-          periodId: selectedPeriodId,
-          name: cName,
-          division: cDiv,
-          department: cDept,
-          academicYear: cYear,
-          coordinatorName: cCoord,
-          status: 'Active',
-        });
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
 
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Failed to save class.' });
-      return;
+    try {
+      const res = editingClassId
+        ? await updateClassDivision(editingClassId, {
+            name: cName,
+            division: cDiv,
+            department: cDept,
+            academicYear: cYear,
+            coordinatorName: cCoord,
+          })
+        : await createClassDivision({
+            periodId: selectedPeriodId,
+            name: cName,
+            division: cDiv,
+            department: cDept,
+            academicYear: cYear,
+            coordinatorName: cCoord,
+            status: 'Active',
+          });
+
+      if (!res.ok) {
+        setModalError(res.error ?? 'Failed to save class.');
+        return;
+      }
+      setBanner({
+        ok: true,
+        text: editingClassId ? 'Class division updated.' : 'New class division created.',
+      });
+      setClassModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setBanner({
-      ok: true,
-      text: editingClassId ? 'Class division updated.' : 'New class division created.',
-    });
-    setClassModalOpen(false);
   };
 
   const openAddSubject = () => {
+    setModalError(null);
     setEditingSubjectId(null);
     setSCode('');
     setSName('');
     setSDept('Computer Science');
     setSCredits(4);
-    setSPlanned(45);
+    setSPlanned(60);
     setSubjectModalOpen(true);
   };
 
   const openEditSubject = (id: string) => {
     const item = subjects.find((s) => s.id === id);
     if (!item) return;
+    setModalError(null);
     setEditingSubjectId(id);
     setSCode(item.code);
     setSName(item.name);
@@ -203,35 +229,97 @@ export function AcademicSetupPage() {
     setSubjectModalOpen(true);
   };
 
-  const handleSaveSubject = (e: React.FormEvent) => {
+  const handleSaveSubject = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = editingSubjectId
-      ? updateSubject(editingSubjectId, {
-          code: sCode.toUpperCase(),
-          name: sName,
-          department: sDept,
-          credits: Number(sCredits),
-          plannedLectures: Number(sPlanned),
-        })
-      : createSubject({
-          periodId: selectedPeriodId,
-          code: sCode,
-          name: sName,
-          department: sDept,
-          credits: Number(sCredits),
-          plannedLectures: Number(sPlanned),
-          status: 'Active',
-        });
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
 
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Failed to save subject.' });
-      return;
+    try {
+      const res = editingSubjectId
+        ? await updateSubject(editingSubjectId, {
+            code: sCode.toUpperCase(),
+            name: sName,
+            department: sDept,
+            credits: Number(sCredits),
+            plannedLectures: Number(sPlanned),
+          })
+        : await createSubject({
+            periodId: selectedPeriodId,
+            code: sCode,
+            name: sName,
+            department: sDept,
+            credits: Number(sCredits),
+            plannedLectures: Number(sPlanned),
+            status: 'Active',
+          });
+
+      if (!res.ok) {
+        setModalError(res.error ?? 'Failed to save subject.');
+        return;
+      }
+      setBanner({
+        ok: true,
+        text: editingSubjectId ? 'Subject updated.' : 'New subject added.',
+      });
+      setSubjectModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setBanner({
-      ok: true,
-      text: editingSubjectId ? 'Subject updated.' : 'New subject added.',
-    });
-    setSubjectModalOpen(false);
+  };
+
+  const handlePeriodStatusChange = async (
+    id: string,
+    name: string,
+    status: AcademicPeriodStatus,
+  ) => {
+    if (busyRecordId) return;
+    setBusyRecordId(id);
+    try {
+      const res = await updateAcademicPeriodStatus(id, status);
+      if (!res.ok) {
+        setBanner({ ok: false, text: res.error ?? 'Could not update period status.' });
+        return;
+      }
+      if (status === 'Active') {
+        setSelectedPeriodId(id);
+        setBanner({ ok: true, text: `${name} is now the active academic period.` });
+      } else {
+        setBanner({ ok: true, text: `${name} closed. Historical records preserved.` });
+      }
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleToggleClassStatus = async (id: string) => {
+    if (busyRecordId) return;
+    setBusyRecordId(id);
+    try {
+      const res = await toggleClassStatus(id);
+      if (!res.ok) {
+        setBanner({ ok: false, text: res.error ?? 'Unable to update class status.' });
+      } else {
+        setBanner({ ok: true, text: 'Class division status updated.' });
+      }
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleToggleSubjectStatus = async (id: string) => {
+    if (busyRecordId) return;
+    setBusyRecordId(id);
+    try {
+      const res = await toggleSubjectStatus(id);
+      if (!res.ok) {
+        setBanner({ ok: false, text: res.error ?? 'Unable to update subject status.' });
+      } else {
+        setBanner({ ok: true, text: 'Subject status updated.' });
+      }
+    } finally {
+      setBusyRecordId(null);
+    }
   };
 
   return (
@@ -250,7 +338,10 @@ export function AcademicSetupPage() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => setPeriodModalOpen(true)}
+            onClick={() => {
+              setModalError(null);
+              setPeriodModalOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-medium text-on-surface hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
@@ -266,6 +357,32 @@ export function AcademicSetupPage() {
           </button>
         </div>
       </div>
+
+      {academicError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-error-container text-on-error-container text-xs flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{academicError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshAcademicSetup()}
+            className="px-2.5 py-1 rounded-md border border-on-error-container/30 font-medium hover:bg-on-error-container/10 whitespace-nowrap"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {academicLoading && (
+        <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface-variant flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <span>Syncing academic setup with server...</span>
+        </div>
+      )}
 
       {banner && (
         <div
@@ -374,56 +491,59 @@ export function AcademicSetupPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant text-sm">
-                {periods.map((p) => (
-                  <tr key={p.id} className="hover:bg-surface-container-low/60">
-                    <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
-                      {p.code}
-                    </td>
-                    <td className="py-3.5 px-5 font-medium text-on-surface">{p.name}</td>
-                    <td className="py-3.5 px-5 text-on-surface-variant tabular-nums">{p.startDate}</td>
-                    <td className="py-3.5 px-5 text-on-surface-variant tabular-nums">{p.endDate}</td>
-                    <td className="py-3.5 px-5">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${
-                          p.status === 'Active'
-                            ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
-                            : p.status === 'Draft'
-                              ? 'bg-primary-fixed text-primary'
-                              : 'bg-surface-container-high text-on-surface-variant'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-3">
-                      {p.status !== 'Active' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateAcademicPeriodStatus(p.id, 'Active');
-                            setSelectedPeriodId(p.id);
-                            setBanner({ ok: true, text: `${p.name} is now the active academic period.` });
-                          }}
-                          className="text-xs font-medium text-primary hover:underline"
-                        >
-                          Activate
-                        </button>
-                      )}
-                      {p.status === 'Active' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateAcademicPeriodStatus(p.id, 'Closed');
-                            setBanner({ ok: true, text: `${p.name} closed. Historical records preserved.` });
-                          }}
-                          className="text-xs font-medium text-error hover:underline"
-                        >
-                          Close Term
-                        </button>
-                      )}
+                {periods.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-sm text-on-surface-variant">
+                      No academic periods configured yet. Create a period to begin.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  periods.map((p) => (
+                    <tr key={p.id} className="hover:bg-surface-container-low/60">
+                      <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
+                        {p.code}
+                      </td>
+                      <td className="py-3.5 px-5 font-medium text-on-surface">{p.name}</td>
+                      <td className="py-3.5 px-5 text-on-surface-variant tabular-nums">{p.startDate}</td>
+                      <td className="py-3.5 px-5 text-on-surface-variant tabular-nums">{p.endDate}</td>
+                      <td className="py-3.5 px-5">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${
+                            p.status === 'Active'
+                              ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
+                              : p.status === 'Draft'
+                                ? 'bg-primary-fixed text-primary'
+                                : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-3">
+                        {p.status !== 'Active' && (
+                          <button
+                            type="button"
+                            disabled={busyRecordId === p.id}
+                            onClick={() => void handlePeriodStatusChange(p.id, p.name, 'Active')}
+                            className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                          >
+                            Activate
+                          </button>
+                        )}
+                        {p.status === 'Active' && (
+                          <button
+                            type="button"
+                            disabled={busyRecordId === p.id}
+                            onClick={() => void handlePeriodStatusChange(p.id, p.name, 'Closed')}
+                            className="text-xs font-medium text-error hover:underline disabled:opacity-50"
+                          >
+                            Close Term
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -556,8 +676,9 @@ export function AcademicSetupPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => toggleClassStatus(cls.id)}
-                              className={`text-xs font-medium hover:underline ${
+                              disabled={busyRecordId === cls.id}
+                              onClick={() => void handleToggleClassStatus(cls.id)}
+                              className={`text-xs font-medium hover:underline disabled:opacity-50 ${
                                 cls.status === 'Active' ? 'text-error' : 'text-primary'
                               }`}
                             >
@@ -613,46 +734,55 @@ export function AcademicSetupPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant text-sm">
-                  {filteredSubjects.map((sub) => (
-                    <tr key={sub.id} className="hover:bg-surface-container-low/60">
-                      <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
-                        {sub.code}
-                      </td>
-                      <td className="py-3.5 px-5 font-medium text-on-surface">{sub.name}</td>
-                      <td className="py-3.5 px-5 text-on-surface-variant">{sub.department}</td>
-                      <td className="py-3.5 px-5 text-right tabular-nums">{sub.credits}</td>
-                      <td className="py-3.5 px-5 text-right tabular-nums">{sub.plannedLectures}</td>
-                      <td className="py-3.5 px-5">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${
-                            sub.status === 'Active'
-                              ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
-                              : 'bg-surface-container-high text-on-surface-variant'
-                          }`}
-                        >
-                          {sub.status}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-3">
-                        <button
-                          type="button"
-                          onClick={() => openEditSubject(sub.id)}
-                          className="text-xs font-medium text-primary hover:underline"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSubjectStatus(sub.id)}
-                          className={`text-xs font-medium hover:underline ${
-                            sub.status === 'Active' ? 'text-error' : 'text-primary'
-                          }`}
-                        >
-                          {sub.status === 'Active' ? 'Deactivate' : 'Activate'}
-                        </button>
+                  {filteredSubjects.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-sm text-on-surface-variant">
+                        No subjects match the active filters.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredSubjects.map((sub) => (
+                      <tr key={sub.id} className="hover:bg-surface-container-low/60">
+                        <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
+                          {sub.code}
+                        </td>
+                        <td className="py-3.5 px-5 font-medium text-on-surface">{sub.name}</td>
+                        <td className="py-3.5 px-5 text-on-surface-variant">{sub.department}</td>
+                        <td className="py-3.5 px-5 text-right tabular-nums">{sub.credits}</td>
+                        <td className="py-3.5 px-5 text-right tabular-nums">{sub.plannedLectures}</td>
+                        <td className="py-3.5 px-5">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${
+                              sub.status === 'Active'
+                                ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
+                                : 'bg-surface-container-high text-on-surface-variant'
+                            }`}
+                          >
+                            {sub.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap space-x-3">
+                          <button
+                            type="button"
+                            onClick={() => openEditSubject(sub.id)}
+                            className="text-xs font-medium text-primary hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyRecordId === sub.id}
+                            onClick={() => void handleToggleSubjectStatus(sub.id)}
+                            className={`text-xs font-medium hover:underline disabled:opacity-50 ${
+                              sub.status === 'Active' ? 'text-error' : 'text-primary'
+                            }`}
+                          >
+                            {sub.status === 'Active' ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -727,6 +857,15 @@ export function AcademicSetupPage() {
                   <option value="Active">Active (closes current active period)</option>
                 </select>
               </div>
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -737,9 +876,10 @@ export function AcademicSetupPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Create Period
+                  {isSubmitting ? 'Creating...' : 'Create Period'}
                 </button>
               </div>
             </form>
@@ -811,6 +951,15 @@ export function AcademicSetupPage() {
                   className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
                 />
               </div>
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -821,9 +970,10 @@ export function AcademicSetupPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Class
+                  {isSubmitting ? 'Saving...' : 'Save Class'}
                 </button>
               </div>
             </form>
@@ -877,11 +1027,19 @@ export function AcademicSetupPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-on-surface-variant mb-1">Credits</label>
+                  <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                    Credits (1 = 15 lectures)
+                  </label>
                   <input
                     type="number"
+                    min={0}
+                    max={30}
                     value={sCredits}
-                    onChange={(e) => setSCredits(Number(e.target.value))}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setSCredits(next);
+                      setSPlanned(Math.max(0, Math.round(next * 15)));
+                    }}
                     className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm tabular-nums"
                   />
                 </div>
@@ -889,12 +1047,23 @@ export function AcademicSetupPage() {
                   <label className="block text-xs font-medium text-on-surface-variant mb-1">Planned Lectures</label>
                   <input
                     type="number"
+                    min={0}
+                    max={500}
                     value={sPlanned}
                     onChange={(e) => setSPlanned(Number(e.target.value))}
                     className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm tabular-nums"
                   />
                 </div>
               </div>
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -905,9 +1074,10 @@ export function AcademicSetupPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Subject
+                  {isSubmitting ? 'Saving...' : 'Save Subject'}
                 </button>
               </div>
             </form>

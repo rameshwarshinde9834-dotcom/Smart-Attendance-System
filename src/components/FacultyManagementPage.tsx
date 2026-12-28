@@ -8,9 +8,12 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { previewFacultyCsvApi } from '../api/facultyApi';
+import { ApiError } from '../api/client';
 import { useAttendance } from '../store/AttendanceContext';
 import type { CsvImportPreview } from '../types/attendance';
-import { type FacultyCsvCandidate, parseFacultyCsvPreview } from '../utils/attendanceMath';
+import { type FacultyCsvCandidate } from '../utils/attendanceMath';
+import { parseUploadedSpreadsheetToCsv } from '../utils/spreadsheetParser';
 
 const SAMPLE_FACULTY_CSV = `Employee ID,Name,Email,Department,Title
 EMP-1201,Dr. Vikram Sethi,v.sethi@college.edu,Computer Science,Assistant Professor
@@ -23,6 +26,9 @@ export function FacultyManagementPage() {
     subjects,
     classes,
     selectedPeriodId,
+    facultyLoading,
+    facultyError,
+    refreshFacultyData,
     createFaculty,
     updateFaculty,
     toggleFacultyStatus,
@@ -35,6 +41,9 @@ export function FacultyManagementPage() {
   const [deptFilter, setDeptFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [busyAssignmentId, setBusyAssignmentId] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Add/Edit Faculty modal
   const [facultyModalOpen, setFacultyModalOpen] = useState(false);
@@ -44,6 +53,8 @@ export function FacultyManagementPage() {
   const [fEmail, setFEmail] = useState('');
   const [fDept, setFDept] = useState('Computer Science');
   const [fTitle, setFTitle] = useState('Assistant Professor');
+  const [fMobile, setFMobile] = useState('');
+  const [fPassword, setFPassword] = useState('');
 
   // Assign Subject modal
   const [assignFacultyId, setAssignFacultyId] = useState<string | null>(null);
@@ -84,65 +95,93 @@ export function FacultyManagementPage() {
   }, [faculty, deptFilter, statusFilter, searchQuery, assignments, subjects]);
 
   const activeSubjects = useMemo(
-    () => subjects.filter((s) => s.status === 'Active'),
-    [subjects],
+    () => subjects.filter((s) => s.status === 'Active' && s.periodId === selectedPeriodId),
+    [subjects, selectedPeriodId],
   );
   const activeClasses = useMemo(
-    () => classes.filter((c) => c.status === 'Active'),
-    [classes],
+    () => classes.filter((c) => c.status === 'Active' && c.periodId === selectedPeriodId),
+    [classes, selectedPeriodId],
   );
 
   const openAddFaculty = () => {
+    setModalError(null);
     setEditingFacultyId(null);
     setFEmpId('');
     setFName('');
     setFEmail('');
     setFDept('Computer Science');
     setFTitle('Assistant Professor');
+    setFMobile('');
+    setFPassword('');
     setFacultyModalOpen(true);
   };
 
   const openEditFaculty = (id: string) => {
     const f = faculty.find((item) => item.id === id);
     if (!f) return;
+    setModalError(null);
     setEditingFacultyId(id);
     setFEmpId(f.employeeId);
     setFName(f.name);
     setFEmail(f.email);
     setFDept(f.department);
     setFTitle(f.title);
+    setFMobile(f.mobile ?? '');
+    setFPassword('');
     setFacultyModalOpen(true);
   };
 
-  const handleSaveFaculty = (e: React.FormEvent) => {
+  const handleSaveFaculty = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = editingFacultyId
-      ? updateFaculty(editingFacultyId, {
-          name: fName,
-          email: fEmail,
-          department: fDept,
-          title: fTitle,
-        })
-      : createFaculty({
-          employeeId: fEmpId,
-          name: fName,
-          email: fEmail,
-          department: fDept,
-          title: fTitle,
-        });
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
 
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Failed to save faculty account.' });
-      return;
+    try {
+      const res = editingFacultyId
+        ? await updateFaculty(editingFacultyId, {
+            name: fName,
+            email: fEmail,
+            department: fDept,
+            title: fTitle,
+            mobile: fMobile,
+          })
+        : await createFaculty({
+            employeeId: fEmpId,
+            name: fName,
+            email: fEmail,
+            department: fDept,
+            title: fTitle,
+            ...(fMobile.trim() ? { mobile: fMobile.trim() } : {}),
+            ...(fPassword.trim() ? { password: fPassword.trim() } : {}),
+          });
+
+      if (!res.ok) {
+        setModalError(res.error ?? 'Failed to save faculty account.');
+        return;
+      }
+
+      const tempPass =
+        !editingFacultyId && res.data && 'temporaryPassword' in res.data
+          ? (res.data as { temporaryPassword?: string }).temporaryPassword
+          : undefined;
+
+      setBanner({
+        ok: true,
+        text: editingFacultyId
+          ? 'Faculty profile updated.'
+          : tempPass
+            ? `Faculty account provisioned. Temporary password: ${tempPass}`
+            : 'Faculty account provisioned.',
+      });
+      setFacultyModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setBanner({
-      ok: true,
-      text: editingFacultyId ? 'Faculty profile updated.' : 'Faculty account provisioned.',
-    });
-    setFacultyModalOpen(false);
   };
 
   const openAssignModal = (facId: string) => {
+    setModalError(null);
     setAssignFacultyId(facId);
     setASubjectId(activeSubjects[0]?.id ?? '');
     setAClassId(activeClasses[0]?.id ?? '');
@@ -150,59 +189,115 @@ export function FacultyManagementPage() {
     setASlot('11:30 AM - 01:00 PM');
   };
 
-  const handleCreateAssignment = (e: React.FormEvent) => {
+  const handleCreateAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignFacultyId) return;
-    const res = createAssignment({
-      periodId: selectedPeriodId,
-      facultyId: assignFacultyId,
-      subjectId: aSubjectId,
-      classId: aClassId,
-      room: aRoom,
-      timeSlot: aSlot,
-    });
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Unable to assign subject.' });
-      return;
-    }
-    setBanner({ ok: true, text: 'Subject and class assignment saved.' });
-    setAssignFacultyId(null);
-  };
+    if (!assignFacultyId || isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
 
-  const handleConfirmStatusToggle = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!statusTargetId) return;
-    const res = toggleFacultyStatus(statusTargetId, statusReason);
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Unable to update status.' });
-      return;
-    }
-    setBanner({ ok: true, text: 'Faculty account status updated and logged.' });
-    setStatusTargetId(null);
-    setStatusReason('');
-  };
-
-  const handlePreviewCsv = () => {
-    const existingEmails = new Set(faculty.map((f) => f.email.toLowerCase()));
-    const existingIds = new Set(faculty.map((f) => f.employeeId.toUpperCase()));
-    setCsvPreview(parseFacultyCsvPreview(csvText, existingEmails, existingIds));
-  };
-
-  const handleCommitCsv = () => {
-    const existingEmails = new Set(faculty.map((f) => f.email.toLowerCase()));
-    const existingIds = new Set(faculty.map((f) => f.employeeId.toUpperCase()));
-    const preview = csvPreview ?? parseFacultyCsvPreview(csvText, existingEmails, existingIds);
-    const validRows = preview.rows
-      .filter((r) => r.parsed)
-      .map((r) => r.parsed!);
-    const res = importFacultyRows(validRows);
-    if (res.ok && res.data) {
-      setBanner({
-        ok: true,
-        text: `Faculty CSV imported: ${res.data.created} created, ${res.data.skipped} skipped.`,
+    try {
+      const res = await createAssignment({
+        periodId: selectedPeriodId,
+        facultyId: assignFacultyId,
+        subjectId: aSubjectId,
+        classId: aClassId,
+        room: aRoom,
+        timeSlot: aSlot,
       });
+      if (!res.ok) {
+        setModalError(res.error ?? 'Unable to assign subject.');
+        return;
+      }
+      setBanner({ ok: true, text: 'Subject and class assignment saved.' });
+      setAssignFacultyId(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmStatusToggle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusTargetId || isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await toggleFacultyStatus(statusTargetId, statusReason);
+      if (!res.ok) {
+        setModalError(res.error ?? 'Unable to update status.');
+        return;
+      }
+      setBanner({ ok: true, text: 'Faculty account status updated and logged.' });
+      setStatusTargetId(null);
+      setStatusReason('');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePreviewCsv = async (overrideText?: string) => {
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
+    try {
+      const preview = await previewFacultyCsvApi(overrideText ?? csvText);
+      setCsvPreview(preview);
+    } catch (err) {
+      setModalError(err instanceof ApiError ? err.message : 'Unable to preview CSV.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSpreadsheetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setModalError(null);
+    try {
+      const parsedCsv = await parseUploadedSpreadsheetToCsv(file);
+      setCsvText(parsedCsv);
+      await handlePreviewCsv(parsedCsv);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Unable to read uploaded spreadsheet.');
+    }
+  };
+
+  const handleCommitCsv = async () => {
+    if (isSubmitting) return;
+    setModalError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await importFacultyRows(csvText);
+      if (!res.ok) {
+        setModalError(res.error ?? 'Unable to import faculty CSV.');
+        return;
+      }
+      if (res.data) {
+        setBanner({
+          ok: true,
+          text: `Faculty CSV imported: ${res.data.created} created, ${res.data.skipped} skipped, ${res.data.failed} failed.`,
+        });
+      }
       setImportOpen(false);
       setCsvPreview(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEndAssignment = async (assignmentId: string) => {
+    if (busyAssignmentId) return;
+    setBusyAssignmentId(assignmentId);
+    try {
+      const res = await endAssignment(assignmentId);
+      if (!res.ok) {
+        setBanner({ ok: false, text: res.error ?? 'Unable to end assignment.' });
+      } else {
+        setBanner({ ok: true, text: 'Teaching assignment ended; historical sessions preserved.' });
+      }
+    } finally {
+      setBusyAssignmentId(null);
     }
   };
 
@@ -223,6 +318,7 @@ export function FacultyManagementPage() {
           <button
             type="button"
             onClick={() => {
+              setModalError(null);
               setCsvPreview(null);
               setImportOpen(true);
             }}
@@ -241,6 +337,32 @@ export function FacultyManagementPage() {
           </button>
         </div>
       </div>
+
+      {facultyError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-error-container text-on-error-container text-xs flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{facultyError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshFacultyData()}
+            className="px-2.5 py-1 rounded-md border border-on-error-container/30 font-medium hover:bg-on-error-container/10 whitespace-nowrap"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {facultyLoading && (
+        <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface-variant flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <span>Syncing faculty roster and assignments with server...</span>
+        </div>
+      )}
 
       {banner && (
         <div
@@ -368,9 +490,10 @@ export function FacultyManagementPage() {
                                   </span>
                                   <button
                                     type="button"
-                                    onClick={() => endAssignment(a.id)}
+                                    disabled={busyAssignmentId === a.id}
+                                    onClick={() => void handleEndAssignment(a.id)}
                                     title="End assignment"
-                                    className="text-outline hover:text-error"
+                                    className="text-outline hover:text-error disabled:opacity-40"
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
@@ -411,6 +534,7 @@ export function FacultyManagementPage() {
                           <button
                             type="button"
                             onClick={() => {
+                              setModalError(null);
                               setStatusTargetId(f.id);
                               setStatusReason('');
                             }}
@@ -501,6 +625,41 @@ export function FacultyManagementPage() {
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                  Mobile Number (Optional)
+                </label>
+                <input
+                  type="tel"
+                  value={fMobile}
+                  onChange={(e) => setFMobile(e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
+                  className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
+                />
+              </div>
+              {!editingFacultyId && (
+                <div>
+                  <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                    Initial Password (Optional)
+                  </label>
+                  <input
+                    type="password"
+                    value={fPassword}
+                    onChange={(e) => setFPassword(e.target.value)}
+                    placeholder="Min 8 chars (leave blank to auto-generate)"
+                    className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
+                  />
+                </div>
+              )}
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -511,9 +670,10 @@ export function FacultyManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Faculty
+                  {isSubmitting ? 'Saving...' : 'Save Faculty'}
                 </button>
               </div>
             </form>
@@ -588,6 +748,15 @@ export function FacultyManagementPage() {
                   />
                 </div>
               </div>
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -598,9 +767,10 @@ export function FacultyManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting || !aSubjectId || !aClassId}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Save Assignment
+                  {isSubmitting ? 'Saving...' : 'Save Assignment'}
                 </button>
               </div>
             </form>
@@ -636,6 +806,15 @@ export function FacultyManagementPage() {
                   className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
                 />
               </div>
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
@@ -646,9 +825,10 @@ export function FacultyManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Confirm &amp; Audit
+                  {isSubmitting ? 'Updating...' : 'Confirm & Audit'}
                 </button>
               </div>
             </form>
@@ -662,15 +842,26 @@ export function FacultyManagementPage() {
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-2xl p-6 space-y-4 shadow-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-on-surface">
-                Bulk Import Faculty CSV
+                Bulk Import Faculty (CSV / Excel)
               </h2>
               <button type="button" onClick={() => setImportOpen(false)}>
                 <X className="w-5 h-5 text-on-surface-variant" />
               </button>
             </div>
             <p className="text-xs text-on-surface-variant">
-              Required headers: <code>Employee ID, Name, Email, Department</code> (optional: <code>Title</code>). Preview identifies row-level errors and duplicates before commit.
+              Supports <code>Employee ID, Name, Email, Department, Title, Mobile</code> or PHP format{' '}
+              <code>Name, Subject, Credits, Mobile, Username, Password</code>. Upload a <code>.csv</code> / <code>.xlsx</code> file or paste rows below.
             </p>
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload .CSV / .XLSX File</span>
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={(e) => void handleSpreadsheetUpload(e)}
+                className="hidden"
+              />
+            </label>
             <textarea
               rows={5}
               value={csvText}
@@ -683,7 +874,7 @@ export function FacultyManagementPage() {
             <div className="flex justify-between items-center">
               <button
                 type="button"
-                onClick={handlePreviewCsv}
+                onClick={() => void handlePreviewCsv()}
                 className="px-4 py-2 border border-primary text-primary rounded-lg text-xs font-medium hover:bg-primary-fixed"
               >
                 Validate &amp; Preview Rows
@@ -738,6 +929,16 @@ export function FacultyManagementPage() {
               </div>
             )}
 
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-error-container text-on-error-container text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -748,10 +949,11 @@ export function FacultyManagementPage() {
               </button>
               <button
                 type="button"
-                onClick={handleCommitCsv}
-                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                disabled={isSubmitting}
+                onClick={() => void handleCommitCsv()}
+                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Import Rows
+                {isSubmitting ? 'Importing...' : 'Import Rows'}
               </button>
             </div>
           </div>

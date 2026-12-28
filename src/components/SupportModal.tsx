@@ -13,19 +13,27 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
   const [description, setDescription] = useState('');
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!open || !currentUser) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
-    const res = submitSupportTicket(category, description);
-    if (!res.ok) {
-      setError(res.error ?? 'Failed to submit support ticket.');
-      return;
+    setSubmittedNotice(null);
+    setIsSubmitting(true);
+    try {
+      const res = await submitSupportTicket(category, description);
+      if (!res.ok) {
+        setError(res.error ?? 'Failed to submit support ticket.');
+        return;
+      }
+      setSubmittedNotice('Support request recorded. An institutional administrator will follow up.');
+      setDescription('');
+    } finally {
+      setIsSubmitting(false);
     }
-    setSubmittedNotice('Support request recorded. An institutional administrator will follow up.');
-    setDescription('');
   };
 
   return (
@@ -104,9 +112,10 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Submit Request
+              {isSubmitting ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>
         </form>

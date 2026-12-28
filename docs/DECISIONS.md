@@ -27,3 +27,15 @@ Recorded during backend foundation implementation, aligned with `public/assets/a
 ## D-006: Testing, Linting, and Import Alias Tooling
 - **Decision**: Use Vitest + Supertest for foundation/API testing, ESLint 9 + `typescript-eslint`, Prettier, and `@/*` import aliases compiled with `tsc` + `tsc-alias`.
 - **Rationale**: Enables fast, deterministic test execution without binding ports and ensures production `dist/` builds resolve `@/*` aliases cleanly under NodeNext ESM.
+
+## D-007: HttpOnly Sessions + Double-Submit CSRF + Policy-Driven Inactivity Expiry
+- **Decision**: Authenticate via `HttpOnly`, `SameSite=Lax` cookie sessions (`sa_session`) backed by MongoDB `SessionModel` records paired with a readable `sa_csrf` double-submit CSRF header check (`X-CSRF-Token`) on state-changing requests. Enforce per-tenant `inactivityTimeoutMinutes` server-side.
+- **Rationale**: Protects tokens from XSS theft, allows instant server-side revocation (sign-out, deactivation, recovery, last-admin safety), and satisfies browser SPA cookie security without localStorage tokens.
+
+## D-008: Atomic Lecture Session Submission with Standalone MongoDB Fallback
+- **Decision**: Execute `LectureSession` + `AttendanceRecord[]` + `AuditEvent` writes inside a Mongoose replica-set transaction when supported, automatically falling back to ordered persistence with compensating rollback on standalone MongoDB instances (such as local dev/test `mongod`).
+- **Rationale**: Guarantees transactional integrity in production MongoDB replica sets while remaining runnable and verifiable on single-node `mongod` / `mongodb-memory-server`.
+
+## D-009: Zero-Dummy Frontend Hydration & Server-Authoritative Reporting/CSV Validation
+- **Decision**: Remove `localStorage` dummy state and static seed hydration from `AttendanceContext.tsx`; drive all CRUD, CSV validation/import, oversight/drill-down reporting, tenant backup, and support ticket flows through `/api/v1/*` endpoints.
+- **Rationale**: Prevents split-brain client state, enforces RBAC and tenant isolation server-side, and guarantees immutable audit trails.

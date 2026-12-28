@@ -20,7 +20,11 @@ import {
 } from 'lucide-react';
 import { useAttendance } from '../store/AttendanceContext';
 import type { AttendanceOutcome, LectureSession, SessionAttendanceRow } from '../types/attendance';
-import { buildSessionKey, generateCorrelationId } from '../utils/attendanceMath';
+import {
+  buildSessionKey,
+  generateCorrelationId,
+  getTodayLocalIsoDate,
+} from '../utils/attendanceMath';
 
 export function TakeAttendancePage() {
   const {
@@ -65,7 +69,7 @@ export function TakeAttendancePage() {
     [classes, selectedAssignment],
   );
 
-  const [lectureDate, setLectureDate] = useState<string>('2026-12-16');
+  const [lectureDate, setLectureDate] = useState<string>(() => getTodayLocalIsoDate());
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [marks, setMarks] = useState<Record<string, AttendanceOutcome | undefined>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -156,93 +160,114 @@ export function TakeAttendancePage() {
     setHighlightUnmarked(false);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selectedAssignment || isSubmitting) return;
     setValidationError(null);
     setUncertainSaveMessage(null);
     setDuplicateSession(null);
 
-    setIsSubmitting(true);
-    const rosterSnapshot: SessionAttendanceRow[] = eligibleRoster.map((st) => ({
-      studentId: st.id,
-      rollNo: st.rollNo,
-      studentName: st.name,
-      studentStatusAtTime: st.status,
-      outcome: marks[st.id] ?? 'Absent',
-    }));
-
-    const res = submitLectureSession({
-      assignmentId: selectedAssignment.id,
-      date: lectureDate || '2026-12-17',
-      idempotencyKey: pendingIdempotencyKey,
-      rosterSnapshot,
-      simulateNetworkUncertainty: simulateNetworkDrop,
-    });
-
-    setIsSubmitting(false);
-
-    if (res.ok && res.data) {
-      setCommittedSession(res.data);
-      setHighlightUnmarked(false);
-      return;
-    }
-
-    if (res.code === 'DUPLICATE_SESSION' && res.data) {
-      setDuplicateSession(res.data);
-      setValidationError(res.error ?? 'A session for this class and slot already exists.');
-      return;
-    }
-
-    if (res.code === 'NETWORK_UNCERTAIN') {
-      setUncertainSaveMessage(
-        res.error ??
-          'Save status not confirmed. Check session status or retry safely without creating duplicates.',
+    if (eligibleRoster.length === 0) {
+      setValidationError(
+        'Cannot submit attendance: the assigned class has zero active students in the roster.',
       );
       return;
     }
 
-    setValidationError(res.error ?? 'Unable to record attendance session.');
-  };
+    if (unmarkedCount > 0) {
+      setHighlightUnmarked(true);
+      setValidationError(
+        `${unmarkedCount} eligible student(s) remain unmarked. Mark every student Present or Absent before submitting.`,
+      );
+      return;
+    }
 
-  const handleCheckStatusOrRetry = () => {
     setIsSubmitting(true);
-    const existing = checkSessionByIdempotencyKey(pendingIdempotencyKey);
-    if (existing) {
-      setIsSubmitting(false);
-      setUncertainSaveMessage(null);
-      setSimulateNetworkDrop(false);
-      setCommittedSession(existing);
-      return;
-    }
-
-    if (!selectedAssignment) {
-      setIsSubmitting(false);
-      return;
-    }
-
     const rosterSnapshot: SessionAttendanceRow[] = eligibleRoster.map((st) => ({
       studentId: st.id,
       rollNo: st.rollNo,
       studentName: st.name,
       studentStatusAtTime: st.status,
-      outcome: (marks[st.id] ?? 'Present') as AttendanceOutcome,
+      outcome: marks[st.id]!,
     }));
 
-    const retryRes = submitLectureSession({
-      assignmentId: selectedAssignment.id,
-      date: lectureDate,
-      idempotencyKey: pendingIdempotencyKey,
-      rosterSnapshot,
-      simulateNetworkUncertainty: false,
-    });
-    setIsSubmitting(false);
+    try {
+      const res = await submitLectureSession({
+        assignmentId: selectedAssignment.id,
+        date: lectureDate || '2026-12-17',
+        idempotencyKey: pendingIdempotencyKey,
+        rosterSnapshot,
+        simulateNetworkUncertainty: simulateNetworkDrop,
+      });
 
-    if (retryRes.ok && retryRes.data) {
-      setUncertainSaveMessage(null);
-      setSimulateNetworkDrop(false);
-      setCommittedSession(retryRes.data);
-    } else {
-      setValidationError(retryRes.error ?? 'Retry failed. Your draft marks are preserved.');
+      if (res.ok && res.data) {
+        setCommittedSession(res.data);
+        setHighlightUnmarked(false);
+        return;
+      }
+
+      if (res.code === 'DUPLICATE_SESSION' && res.data) {
+        setDuplicateSession(res.data);
+        setValidationError(res.error ?? 'A session for this class and slot already exists.');
+        return;
+      }
+
+      if (res.code === 'NETWORK_UNCERTAIN') {
+        setUncertainSaveMessage(
+          res.error ??
+            'Save status not confirmed. Check session status or retry safely without creating duplicates.',
+        );
+        return;
+      }
+
+      setValidationError(res.error ?? 'Unable to record attendance session.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCheckStatusOrRetry = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setValidationError(null);
+
+    try {
+      const existing = await checkSessionByIdempotencyKey(pendingIdempotencyKey);
+      if (existing) {
+        setUncertainSaveMessage(null);
+        setSimulateNetworkDrop(false);
+        setCommittedSession(existing);
+        return;
+      }
+
+      if (!selectedAssignment) {
+        return;
+      }
+
+      const rosterSnapshot: SessionAttendanceRow[] = eligibleRoster.map((st) => ({
+        studentId: st.id,
+        rollNo: st.rollNo,
+        studentName: st.name,
+        studentStatusAtTime: st.status,
+        outcome: (marks[st.id] ?? 'Present') as AttendanceOutcome,
+      }));
+
+      const retryRes = await submitLectureSession({
+        assignmentId: selectedAssignment.id,
+        date: lectureDate,
+        idempotencyKey: pendingIdempotencyKey,
+        rosterSnapshot,
+        simulateNetworkUncertainty: false,
+      });
+
+      if (retryRes.ok && retryRes.data) {
+        setUncertainSaveMessage(null);
+        setSimulateNetworkDrop(false);
+        setCommittedSession(retryRes.data);
+      } else {
+        setValidationError(retryRes.error ?? 'Retry failed. Your draft marks are preserved.');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -700,15 +725,17 @@ export function TakeAttendancePage() {
               )}
             </span>
 
-            <label className="hidden md:inline-flex items-center gap-1.5 text-on-surface-variant cursor-pointer">
-              <input
-                type="checkbox"
-                checked={simulateNetworkDrop}
-                onChange={(e) => setSimulateNetworkDrop(e.target.checked)}
-                className="rounded border-outline-variant text-primary focus:ring-primary"
-              />
-              <span>Simulate Network Drop (Test Recovery)</span>
-            </label>
+            {import.meta.env.DEV && (
+              <label className="hidden md:inline-flex items-center gap-1.5 text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={simulateNetworkDrop}
+                  onChange={(e) => setSimulateNetworkDrop(e.target.checked)}
+                  className="rounded border-outline-variant text-primary focus:ring-primary"
+                />
+                <span>Simulate Network Drop (Test Recovery)</span>
+              </label>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5 ml-auto">
@@ -722,7 +749,7 @@ export function TakeAttendancePage() {
             <button
               type="button"
               disabled={isSubmitting || Boolean(existingSessionForKey)}
-              onClick={handleSubmit}
+              onClick={() => void handleSubmit()}
               className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-lg bg-primary text-on-primary text-xs sm:text-sm font-medium hover:bg-primary-container disabled:opacity-50 transition-colors whitespace-nowrap"
             >
               <CloudUpload className="w-4 h-4 shrink-0" />

@@ -104,7 +104,7 @@ export function AuditHistoryPage() {
         `Generated At: ${new Date().toISOString()}`,
       ],
     );
-    logReportExport('Audit Ledger Export', rows.length, `Action=${actionFilter}`);
+    void logReportExport('Audit Ledger Export', rows.length, `Action=${actionFilter}`);
   };
 
   return (

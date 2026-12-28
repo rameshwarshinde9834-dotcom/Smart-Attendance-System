@@ -18,3 +18,28 @@
 - Added Module 1 index migration (`001-module1-auth-tenant-indexes`) and idempotent seed script (`backend/src/database/seed.ts`, `npm run db:seed`).
 - Integrated React frontend (`src/api/client.ts`, `src/api/authApi.ts`, `src/store/AttendanceContext.tsx`, `src/App.tsx`, `src/components/SignInPage.tsx`, `src/components/SettingsModal.tsx`, `src/components/AppShell.tsx`) with live `/api/v1/auth/*` and `/api/v1/tenants/*` endpoints, and added root Vite/TypeScript config (`package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`).
 - Verified backend (`typecheck`, `lint`, `format:check`, `build`, and 34 Vitest unit + MongoMemoryServer integration tests) and frontend (`tsc --noEmit`, `vite build`).
+
+
+## 2026-12-24 — Module 2: Academic Setup (Periods, Classes/Divisions, Subjects)
+- Implemented backend `academic` module (`academicPeriod.model.ts`, `classDivision.model.ts`, `subject.model.ts`, `academic.schema.ts`, `academic.repository.ts`, `academic.service.ts`, `academic.controller.ts`, `academic.routes.ts`) mounted at `/api/v1/academic`.
+- Enforced tenant-scoped queries (`scopeFilterByTenant`), same-tenant `periodId` verification, academic period date overlap rejection, single-active-period transition, duplicate active class/division prevention (`normalizedName` + `normalizedDivision` partial unique index), duplicate subject code prevention, historical preservation on deactivation/closing, admin RBAC + CSRF, and audit logging.
+- Added `002-module2-academic-setup-indexes` migration and `seedModule2Baseline()` in `backend/src/database/seed.ts`.
+- Integrated frontend (`src/api/academicApi.ts`, `src/store/AttendanceContext.tsx`, `src/components/AcademicSetupPage.tsx`) with loading/error states and modal validation feedback.
+- Verified backend (`typecheck`, `lint`, `format:check`, `build`, 39 Vitest tests including 5 Module 2 integration tests) and frontend (`tsc --noEmit`, `vite build`).
+
+
+## 2026-12-25 — Module 3: Faculty Management & Assignments
+- Implemented backend `faculty` module (`facultyAssignment.model.ts`, `faculty.schema.ts`, `faculty.repository.ts`, `faculty.service.ts`, `faculty.controller.ts`, `faculty.routes.ts`) mounted at `/api/v1/faculty`.
+- Integrated faculty account provisioning & status lifecycle with Module 1 `UserModel`, `TenantMembershipModel`, `hashPassword`, and immediate session revocation on deactivation; enforced active-only assignment validation against Module 2 periods/subjects/classes, duplicate active assignment prevention, server-side CSV preview/import validation, role-scoped read endpoints, and audit logging.
+- Added `003-module3-faculty-assignments-indexes` migration and `seedModule3Baseline()` in `backend/src/database/seed.ts`.
+- Integrated frontend (`src/api/facultyApi.ts`, `src/store/AttendanceContext.tsx`, `src/components/FacultyManagementPage.tsx`) with loading/error states, temporary password provisioning banner, and modal validation feedback.
+- Verified backend (`typecheck`, `lint`, `format:check`, `build`, 45 Vitest tests including 6 Module 3 integration tests) and frontend (`tsc --noEmit`, `vite build`).
+
+
+## 2026-12-26 — Module 4 (Final Module): Student Roster, Lecture Attendance, Reports, Support & Full-Stack Release
+- Implemented backend `students` module (`student.model.ts`, `student.schema.ts`, `student.repository.ts`, `student.service.ts`, `student.controller.ts`, `student.routes.ts`) mounted at `/api/v1/students` (CRUD, transfers preserving history, CSV preview/import, faculty active-class scoping).
+- Implemented backend `attendance` module (`lectureSession.model.ts`, `attendanceRecord.model.ts`, `attendance.schema.ts`, `attendance.repository.ts`, `attendance.service.ts`, `attendance.controller.ts`, `attendance.routes.ts`) mounted at `/api/v1/attendance` (atomic submission with replica-set transaction + standalone fallback, empty/unmarked guards, idempotency replay & lookup, duplicate session conflict `409`, authorized attendance corrections with mandatory reason & audit trail).
+- Implemented backend `reports` (`reports.service.ts`, `reports.controller.ts`, `reports.routes.ts`) and `support` (`supportTicket.model.ts`, `support.repository.ts`, `support.routes.ts`) modules mounted at `/api/v1/reports` and `/api/v1/support`.
+- Added `004-module4-students-attendance-support-indexes` migration (`src/database/migrate.ts`) and `seedModule4Baseline()` (`src/database/seed.ts`).
+- Replaced all remaining local/`localStorage` dummy state in frontend (`src/api/studentApi.ts`, `src/api/attendanceApi.ts`, `src/api/reportsAndSupportApi.ts`, `src/store/AttendanceContext.tsx`, `StudentRosterPage.tsx`, `TakeAttendancePage.tsx`, `SessionDetailModal.tsx`, `SupportModal.tsx`, `SettingsModal.tsx`, `AdminDashboard.tsx`, `ReportsOversightPage.tsx`, `AuditHistoryPage.tsx`).
+- Updated root `README.md`, `backend/README.md`, and `docs/*`; verified full backend (`format:check`, `typecheck`, `lint`, `build`, 10 test files / 49 Vitest tests passing) and frontend (`tsc --noEmit`, `vite build`).

@@ -3,11 +3,19 @@ import mongoose from 'mongoose';
 import { createLogger } from '@/common/logger.js';
 import { loadConfig } from '@/config/env.js';
 import { connectDatabase, disconnectDatabase } from '@/database/connection.js';
+import { AcademicPeriodModel } from '@/modules/academic/academicPeriod.model.js';
+import { ClassDivisionModel } from '@/modules/academic/classDivision.model.js';
+import { SubjectModel } from '@/modules/academic/subject.model.js';
+import { AttendanceRecordModel } from '@/modules/attendance/attendanceRecord.model.js';
+import { LectureSessionModel } from '@/modules/attendance/lectureSession.model.js';
 import { AuditEventModel } from '@/modules/audit/audit.model.js';
 import { TenantMembershipModel } from '@/modules/auth/membership.model.js';
 import { RecoveryTokenModel } from '@/modules/auth/recoveryToken.model.js';
 import { SessionModel } from '@/modules/auth/session.model.js';
 import { UserModel } from '@/modules/auth/user.model.js';
+import { FacultyAssignmentModel } from '@/modules/faculty/facultyAssignment.model.js';
+import { StudentModel } from '@/modules/students/student.model.js';
+import { SupportTicketModel } from '@/modules/support/supportTicket.model.js';
 import { TenantModel } from '@/modules/tenant/tenant.model.js';
 
 export interface Migration {
@@ -40,6 +48,39 @@ export const foundationMigrations: Migration[] = [
         SessionModel.createIndexes(),
         RecoveryTokenModel.createIndexes(),
         AuditEventModel.createIndexes(),
+      ]);
+    },
+  },
+  {
+    id: '002-module2-academic-setup-indexes',
+    name: 'Ensure indexes for academicPeriods, classDivisions, and subjects',
+    up: async () => {
+      await Promise.all([
+        AcademicPeriodModel.createIndexes(),
+        ClassDivisionModel.createIndexes(),
+        SubjectModel.createIndexes(),
+      ]);
+    },
+  },
+  {
+    id: '003-module3-faculty-assignments-indexes',
+    name: 'Ensure indexes for faculty memberships and facultyAssignments',
+    up: async () => {
+      await Promise.all([
+        TenantMembershipModel.createIndexes(),
+        FacultyAssignmentModel.createIndexes(),
+      ]);
+    },
+  },
+  {
+    id: '004-module4-students-attendance-support-indexes',
+    name: 'Ensure indexes for students, lectureSessions, attendanceRecords, and supportTickets',
+    up: async () => {
+      await Promise.all([
+        StudentModel.createIndexes(),
+        LectureSessionModel.createIndexes(),
+        AttendanceRecordModel.createIndexes(),
+        SupportTicketModel.createIndexes(),
       ]);
     },
   },

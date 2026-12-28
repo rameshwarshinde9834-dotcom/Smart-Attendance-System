@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ASSET_CREST_LOGO } from '../data/seedData';
+import { ASSET_CREST_LOGO } from '../assets/branding';
 import { useAttendance } from '../store/AttendanceContext';
 import type { AppRoute } from '../types/attendance';
 import { SessionDetailModal } from './SessionDetailModal';
@@ -28,9 +28,10 @@ interface NavItem {
 
 const ADMIN_NAV: NavItem[] = [
   { route: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { route: 'faculty', label: 'Faculty', icon: Users },
+  { route: 'subjects', label: 'Subjects', icon: BookOpen },
   { route: 'academic-setup', label: 'Academic Setup', icon: GraduationCap },
   { route: 'students', label: 'Students', icon: Users },
-  { route: 'faculty', label: 'Faculty', icon: BookOpen },
   { route: 'reports', label: 'Reports', icon: BarChart3 },
   { route: 'audit', label: 'Audit Logs', icon: History },
 ];

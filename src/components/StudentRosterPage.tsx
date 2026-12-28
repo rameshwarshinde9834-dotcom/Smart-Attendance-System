@@ -12,9 +12,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { ApiError } from '../api/client';
+import { previewStudentCsvApi } from '../api/studentApi';
 import { useAttendance } from '../store/AttendanceContext';
 import type { CsvImportPreview, StudentStatus } from '../types/attendance';
-import { parseStudentCsvPreview, type StudentCsvCandidate } from '../utils/attendanceMath';
+import type { StudentCsvCandidate } from '../utils/attendanceMath';
+import { parseUploadedSpreadsheetToCsv } from '../utils/spreadsheetParser';
 
 const SAMPLE_STUDENT_CSV = `Roll No,Name,Email,Status
 CS2026011,Riya Deshpande,riya.deshpande@university.edu,Active
@@ -28,6 +31,9 @@ export function StudentRosterPage() {
     setSelectedPeriodId,
     classes,
     students,
+    studentsLoading,
+    studentsError,
+    refreshStudents,
     createStudent,
     updateStudent,
     importStudentRows,
@@ -43,6 +49,8 @@ export function StudentRosterPage() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Add/Edit Student modal
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -50,6 +58,8 @@ export function StudentRosterPage() {
   const [sRoll, setSRoll] = useState('');
   const [sName, setSName] = useState('');
   const [sEmail, setSEmail] = useState('');
+  const [sParentName, setSParentName] = useState('');
+  const [sParentMobile, setSParentMobile] = useState('');
   const [sStatus, setSStatus] = useState<StudentStatus>('Active');
 
   // Transfer/Status modal
@@ -97,9 +107,12 @@ export function StudentRosterPage() {
 
   const openAddStudent = () => {
     setEditingStudentId(null);
+    setModalError(null);
     setSRoll('');
     setSName('');
     setSEmail('');
+    setSParentName('');
+    setSParentMobile('');
     setSStatus('Active');
     setStudentModalOpen(true);
   };
@@ -108,102 +121,164 @@ export function StudentRosterPage() {
     const stu = students.find((s) => s.id === id);
     if (!stu) return;
     setEditingStudentId(id);
+    setModalError(null);
     setSRoll(stu.rollNo);
     setSName(stu.name);
     setSEmail(stu.email);
+    setSParentName(stu.parentName ?? '');
+    setSParentMobile(stu.parentMobile ?? '');
     setSStatus(stu.status);
     setStudentModalOpen(true);
   };
 
-  const handleSaveStudent = (e: React.FormEvent) => {
+  const handleSaveStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeClassId) return;
-    const res = editingStudentId
-      ? updateStudent(editingStudentId, {
-          name: sName,
-          email: sEmail,
-          status: sStatus,
-        })
-      : createStudent({
-          rollNo: sRoll,
-          name: sName,
-          email: sEmail,
-          classId: activeClassId,
-          periodId: selectedPeriodId,
-          status: sStatus,
-          statusNote: 'Added via roster management',
-        });
+    setIsSubmitting(true);
+    setModalError(null);
+    try {
+      const res = editingStudentId
+        ? await updateStudent(editingStudentId, {
+            name: sName,
+            email: sEmail,
+            parentName: sParentName,
+            parentMobile: sParentMobile,
+            status: sStatus,
+          })
+        : await createStudent({
+            rollNo: sRoll,
+            name: sName,
+            email: sEmail,
+            parentName: sParentName,
+            parentMobile: sParentMobile,
+            classId: activeClassId,
+            periodId: selectedPeriodId,
+            status: sStatus,
+            statusNote: 'Added via roster management',
+          });
 
-    if (!res.ok) {
-      setBanner({ ok: false, text: res.error ?? 'Failed to save student record.' });
-      return;
+      if (!res.ok) {
+        const msg = res.error ?? 'Failed to save student record.';
+        setModalError(msg);
+        setBanner({ ok: false, text: msg });
+        return;
+      }
+      setBanner({
+        ok: true,
+        text: editingStudentId ? 'Student record updated.' : 'Student added to active roster.',
+      });
+      setStudentModalOpen(false);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Failed to save student record.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setBanner({
-      ok: true,
-      text: editingStudentId ? 'Student record updated.' : 'Student added to active roster.',
-    });
-    setStudentModalOpen(false);
   };
 
   const openTransferModal = (id: string) => {
     const stu = students.find((s) => s.id === id);
     if (!stu) return;
+    setModalError(null);
     setTransferStudentId(id);
     setTransferClassId(stu.classId);
     setTransferStatus(stu.status === 'Active' ? 'Transferred' : 'Active');
     setTransferReason('');
   };
 
-  const handleConfirmTransfer = (e: React.FormEvent) => {
+  const handleConfirmTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferStudentId) return;
-    const res = updateStudent(
-      transferStudentId,
-      {
-        classId: transferClassId,
-        status: transferStatus,
-        statusNote: transferReason.trim() || `Status updated to ${transferStatus}`,
-      },
-      transferReason.trim() || `Student status updated to ${transferStatus}`,
-    );
-    if (res.ok) {
+    setIsSubmitting(true);
+    setModalError(null);
+    try {
+      const res = await updateStudent(
+        transferStudentId,
+        {
+          classId: transferClassId,
+          status: transferStatus,
+          statusNote: transferReason.trim() || `Status updated to ${transferStatus}`,
+        },
+        transferReason.trim() || `Student status updated to ${transferStatus}`,
+      );
+      if (!res.ok) {
+        const msg = res.error ?? 'Failed to update student transfer/status.';
+        setModalError(msg);
+        setBanner({ ok: false, text: msg });
+        return;
+      }
       setBanner({
         ok: true,
         text: 'Student status/transfer updated. Future rosters reflect this change while historical sessions remain intact.',
       });
       setTransferStudentId(null);
+    } catch (err) {
+      setModalError(
+        err instanceof Error ? err.message : 'Failed to update student transfer/status.',
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handlePreviewCsv = () => {
-    const existingRolls = new Set(
-      students
-        .filter((s) => s.periodId === selectedPeriodId)
-        .map((s) => s.rollNo.toUpperCase()),
-    );
-    setCsvPreview(parseStudentCsvPreview(csvText, existingRolls));
+  const handlePreviewCsv = async (overrideCsvText?: string) => {
+    if (!selectedPeriodId) return;
+    setIsSubmitting(true);
+    setModalError(null);
+    try {
+      const preview = await previewStudentCsvApi(selectedPeriodId, overrideCsvText ?? csvText);
+      setCsvPreview(preview);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : 'Failed to validate student CSV preview.';
+      setModalError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleCommitCsv = () => {
-    if (!activeClassId) return;
-    const existingRolls = new Set(
-      students
-        .filter((s) => s.periodId === selectedPeriodId)
-        .map((s) => s.rollNo.toUpperCase()),
-    );
-    const preview = csvPreview ?? parseStudentCsvPreview(csvText, existingRolls);
-    const candidates = preview.rows
-      .filter((r) => r.parsed)
-      .map((r) => r.parsed!);
+  const handleSpreadsheetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setModalError(null);
+    try {
+      const parsedCsv = await parseUploadedSpreadsheetToCsv(file);
+      setCsvText(parsedCsv);
+      await handlePreviewCsv(parsedCsv);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Unable to parse uploaded spreadsheet.');
+    }
+  };
 
-    const res = importStudentRows(activeClassId, selectedPeriodId, candidates, duplicatePolicy);
-    if (res.ok && res.data) {
+  const handleCommitCsv = async () => {
+    if (!activeClassId) return;
+    setIsSubmitting(true);
+    setModalError(null);
+    try {
+      const res = await importStudentRows(
+        activeClassId,
+        selectedPeriodId,
+        csvText,
+        duplicatePolicy,
+      );
+      if (!res.ok || !res.data) {
+        const msg = res.error ?? 'Failed to import CSV student rows.';
+        setModalError(msg);
+        setBanner({ ok: false, text: msg });
+        return;
+      }
       setBanner({
         ok: true,
-        text: `Import complete: ${res.data.created} created, ${res.data.updated} updated, ${res.data.skipped} skipped.`,
+        text: `Import complete: ${res.data.created} created, ${res.data.updated} updated, ${res.data.skipped} skipped${res.data.failed ? `, ${res.data.failed} failed` : ''}.`,
       });
       setImportOpen(false);
       setCsvPreview(null);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'Failed to import CSV student rows.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -224,6 +299,7 @@ export function StudentRosterPage() {
           <button
             type="button"
             onClick={() => {
+              setModalError(null);
               setCsvPreview(null);
               setImportOpen(true);
             }}
@@ -259,6 +335,28 @@ export function StudentRosterPage() {
           <button type="button" onClick={() => setBanner(null)} aria-label="Dismiss">
             <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {studentsError && (
+        <div className="p-3.5 rounded-lg text-xs flex items-center justify-between gap-3 bg-error-container text-on-error-container">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{studentsError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshStudents()}
+            className="px-2.5 py-1 rounded bg-surface-container-lowest text-on-surface font-medium hover:opacity-90"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {studentsLoading && (
+        <div className="p-3 rounded-lg text-xs bg-surface-container-low text-on-surface-variant border border-outline-variant/40">
+          Syncing student roster from server...
         </div>
       )}
 
@@ -397,6 +495,7 @@ export function StudentRosterPage() {
                 <th className="py-3 px-5">Roll No</th>
                 <th className="py-3 px-5">Student Name</th>
                 <th className="py-3 px-5">Email</th>
+                <th className="py-3 px-5">Parent / Guardian</th>
                 <th className="py-3 px-5">Status</th>
                 <th className="py-3 px-5">Effective Date</th>
                 <th className="py-3 px-5 text-right">Actions</th>
@@ -405,10 +504,10 @@ export function StudentRosterPage() {
             <tbody className="divide-y divide-outline-variant text-sm">
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center space-y-2">
+                  <td colSpan={7} className="py-10 text-center space-y-2">
                     <p className="font-medium text-on-surface">No students in this view</p>
                     <p className="text-xs text-on-surface-variant">
-                      Add students manually or import a validated CSV roster for this division.
+                      Add students manually or import a validated CSV/Excel roster for this division.
                     </p>
                   </td>
                 </tr>
@@ -420,9 +519,20 @@ export function StudentRosterPage() {
                     </td>
                     <td className="py-3.5 px-5 font-medium text-on-surface whitespace-nowrap">
                       {stu.name}
+                      <div className="text-[11px] font-mono text-on-surface-variant">{stu.id}</div>
                     </td>
                     <td className="py-3.5 px-5 text-on-surface-variant whitespace-nowrap">
                       {stu.email}
+                    </td>
+                    <td className="py-3.5 px-5 text-xs text-on-surface-variant whitespace-nowrap">
+                      {stu.parentName ? (
+                        <div>
+                          <div className="text-on-surface font-medium">{stu.parentName}</div>
+                          <div>{stu.parentMobile || 'No mobile'}</div>
+                        </div>
+                      ) : (
+                        <span>{stu.parentMobile || '—'}</span>
+                      )}
                     </td>
                     <td className="py-3.5 px-5 whitespace-nowrap">
                       <span
@@ -511,6 +621,32 @@ export function StudentRosterPage() {
                   className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                    Parent Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={sParentName}
+                    onChange={(e) => setSParentName(e.target.value)}
+                    placeholder="e.g. Rajesh Deshmukh"
+                    className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                    Parent Mobile (Optional)
+                  </label>
+                  <input
+                    type="tel"
+                    value={sParentMobile}
+                    onChange={(e) => setSParentMobile(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
+                  />
+                </div>
+              </div>
               <div>
                 <label className="block text-xs font-medium text-on-surface-variant mb-1">Status</label>
                 <select
@@ -523,19 +659,28 @@ export function StudentRosterPage() {
                   <option value="Inactive">Inactive</option>
                 </select>
               </div>
+              {modalError && (
+                <div className="p-2.5 rounded-lg text-xs bg-error-container text-on-error-container flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setStudentModalOpen(false)}
-                  className="px-4 py-2 border border-outline-variant rounded-lg text-sm"
+                  className="px-4 py-2 border border-outline-variant rounded-lg text-sm disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-50"
                 >
-                  Save Student
+                  {isSubmitting ? 'Saving...' : 'Save Student'}
                 </button>
               </div>
             </form>
@@ -597,19 +742,28 @@ export function StudentRosterPage() {
                   className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
                 />
               </div>
+              {modalError && (
+                <div className="p-2.5 rounded-lg text-xs bg-error-container text-on-error-container flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setTransferStudentId(null)}
-                  className="px-4 py-2 border border-outline-variant rounded-lg text-sm"
+                  className="px-4 py-2 border border-outline-variant rounded-lg text-sm disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-50"
                 >
-                  Confirm Update
+                  {isSubmitting ? 'Updating...' : 'Confirm Update'}
                 </button>
               </div>
             </form>
@@ -623,15 +777,25 @@ export function StudentRosterPage() {
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-2xl p-6 space-y-4 shadow-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-on-surface">
-                Bulk Import Student Roster CSV
+                Bulk Import Student Roster (CSV / Excel)
               </h2>
               <button type="button" onClick={() => setImportOpen(false)}>
                 <X className="w-5 h-5 text-on-surface-variant" />
               </button>
             </div>
             <p className="text-xs text-on-surface-variant">
-              Target Class: <strong>{currentClass?.name} - {currentClass?.division}</strong> · Required headers: <code>Roll No, Name, Email</code> (optional: <code>Status</code>).
+              Target Class: <strong>{currentClass?.name} - {currentClass?.division}</strong> · Required headers: <code>Roll No, Name</code> (optional: <code>Email, Parent Name, Parent Mobile, Status</code>).
             </p>
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:border-primary hover:text-primary cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload .CSV / .XLSX File</span>
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={(e) => void handleSpreadsheetUpload(e)}
+                className="hidden"
+              />
+            </label>
             <textarea
               rows={5}
               value={csvText}
@@ -644,10 +808,11 @@ export function StudentRosterPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={handlePreviewCsv}
-                className="px-4 py-2 border border-primary text-primary rounded-lg text-xs font-medium hover:bg-primary-fixed"
+                disabled={isSubmitting}
+                onClick={() => void handlePreviewCsv()}
+                className="px-4 py-2 border border-primary text-primary rounded-lg text-xs font-medium hover:bg-primary-fixed disabled:opacity-50"
               >
-                Validate &amp; Preview CSV
+                {isSubmitting ? 'Validating...' : 'Validate & Preview CSV'}
               </button>
               <div className="flex items-center gap-2 text-xs">
                 <label htmlFor="dup-policy" className="text-on-surface-variant">Duplicate Roll No Policy:</label>
@@ -711,20 +876,29 @@ export function StudentRosterPage() {
               </div>
             )}
 
+            {modalError && (
+              <div className="p-2.5 rounded-lg text-xs bg-error-container text-on-error-container flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setImportOpen(false)}
-                className="px-4 py-2 border border-outline-variant rounded-lg text-sm"
+                className="px-4 py-2 border border-outline-variant rounded-lg text-sm disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={handleCommitCsv}
-                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container"
+                disabled={isSubmitting}
+                onClick={() => void handleCommitCsv()}
+                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:bg-primary-container disabled:opacity-50"
               >
-                Confirm Import
+                {isSubmitting ? 'Importing...' : 'Confirm Import'}
               </button>
             </div>
           </div>
