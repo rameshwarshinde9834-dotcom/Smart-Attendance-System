@@ -1,4 +1,4 @@
-import { apiRequest, setCsrfToken } from './client';
+import { apiRequest, setCsrfToken, setSessionToken } from './client';
 import type { AuditEvent, AuthenticatedUser, InstitutionConfig } from '../types/attendance';
 
 export interface PublicInstitutionInfo {
@@ -12,6 +12,7 @@ export interface SessionResponse {
   user: AuthenticatedUser & { employeeId?: string };
   tenant: InstitutionConfig;
   csrfToken: string;
+  sessionToken?: string;
 }
 
 export interface ServerAuditEventDto {
@@ -66,6 +67,9 @@ export async function loginWithCredentials(params: {
     body: JSON.stringify(params),
   });
   setCsrfToken(data.csrfToken);
+  if (data.sessionToken) {
+    setSessionToken(data.sessionToken);
+  }
   return data;
 }
 
@@ -74,6 +78,7 @@ export async function logoutSession(): Promise<void> {
     await apiRequest<{ loggedOut: boolean }>('/auth/logout', { method: 'POST' });
   } finally {
     setCsrfToken(null);
+    setSessionToken(null);
   }
 }
 
@@ -82,6 +87,7 @@ export async function expireSelfSession(): Promise<void> {
     await apiRequest<{ expired: boolean }>('/auth/session/expire-self', { method: 'POST' });
   } finally {
     setCsrfToken(null);
+    setSessionToken(null);
   }
 }
 

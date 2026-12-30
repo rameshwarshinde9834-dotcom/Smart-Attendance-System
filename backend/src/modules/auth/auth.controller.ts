@@ -28,7 +28,7 @@ export function createAuthController(config: AppConfig) {
       });
 
       setAuthCookies(res, config, rawSessionToken, payload.csrfToken, expiresAt);
-      sendSuccess(res, payload);
+      sendSuccess(res, { ...payload, sessionToken: rawSessionToken });
     }),
 
     me: asyncHandler(async (req: Request, res: Response) => {

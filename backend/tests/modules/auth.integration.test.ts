@@ -435,4 +435,49 @@ describe('Module 1: Authentication, Sessions, Tenant Config & RBAC Integration',
     });
     expect(newLoginRes.status).toBe(200);
   });
+
+  it('supports cross-origin Bearer session + X-CSRF-Token fallback when third-party cookies are blocked', async () => {
+    const loginRes = await request(app).post('/api/v1/auth/login').send({
+      identifier: 'admin.james.thornton@college.edu',
+      password: 'admin2026',
+    });
+    expect(loginRes.status).toBe(200);
+    const sessionToken = loginRes.body.data.sessionToken as string;
+    const csrfToken = loginRes.body.data.csrfToken as string;
+    expect(sessionToken).toBeTruthy();
+
+    // Authenticate GET /auth/me using only Authorization Bearer (no cookies)
+    const meRes = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${sessionToken}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.user.role).toBe('admin');
+
+    // Mutation without X-CSRF-Token still fails with 403 even with valid Bearer token
+    const missingCsrf = await request(app)
+      .patch('/api/v1/tenants/current/config')
+      .set('Authorization', `Bearer ${sessionToken}`)
+      .send({ attendanceThresholdPercent: 80 });
+    expect(missingCsrf.status).toBe(403);
+
+    // Mutation with Bearer token + matching X-CSRF-Token succeeds cleanly
+    const validMutation = await request(app)
+      .patch('/api/v1/tenants/current/config')
+      .set('Authorization', `Bearer ${sessionToken}`)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ attendanceThresholdPercent: 80 });
+    expect(validMutation.status).toBe(200);
+
+    // Sign-out via Bearer revokes the session immediately
+    const logoutRes = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Authorization', `Bearer ${sessionToken}`)
+      .set('X-CSRF-Token', csrfToken);
+    expect(logoutRes.status).toBe(200);
+
+    const afterLogout = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${sessionToken}`);
+    expect(afterLogout.status).toBe(401);
+  });
 });

@@ -47,7 +47,7 @@ import {
   requestCredentialRecovery,
   updateTenantConfigApi,
 } from '../api/authApi';
-import { ApiError } from '../api/client';
+import { ApiError, setCsrfToken, setSessionToken } from '../api/client';
 import type {
   AcademicPeriod,
   AcademicPeriodStatus,
@@ -312,9 +312,14 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
 
   const handleApiSessionFailure = (err: unknown): boolean => {
     if (err instanceof ApiError && err.status === 401) {
+      setCsrfToken(null);
+      setSessionToken(null);
       setAuth((prev) => ({ ...prev, user: null }));
       clearProtectedState();
-      setSessionExpiredNotice(true);
+      const reason = (err.details as { reason?: string } | undefined)?.reason;
+      if (reason === 'SESSION_EXPIRED') {
+        setSessionExpiredNotice(true);
+      }
       return true;
     }
     return false;

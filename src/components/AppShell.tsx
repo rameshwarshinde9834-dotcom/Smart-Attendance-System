@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ASSET_CREST_LOGO } from '../assets/branding';
+import { ASSET_CREST_LOGO, resolveAssetUrl } from '../assets/branding';
 import { useAttendance } from '../store/AttendanceContext';
 import type { AppRoute } from '../types/attendance';
 import { SessionDetailModal } from './SessionDetailModal';
@@ -265,7 +265,7 @@ export function AppShell({ children }: AppShellProps) {
               </button>
               <div className="flex items-center gap-2.5 pl-2 border-l border-outline-variant">
                 <img
-                  src={currentUser.avatarUrl}
+                  src={resolveAssetUrl(currentUser.avatarUrl, currentUser.role)}
                   alt={currentUser.name}
                   referrerPolicy="no-referrer"
                   className="w-8 h-8 rounded-full object-cover border border-outline-variant shrink-0"

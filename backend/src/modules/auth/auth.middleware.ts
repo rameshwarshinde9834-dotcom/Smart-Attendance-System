@@ -18,6 +18,7 @@ export interface AuthRequestContext {
   tenant: TenantDocument;
   session: SessionDocument;
   tenantContext: TenantContext;
+  authViaBearer: boolean;
 }
 
 declare module 'express-serve-static-core' {
@@ -73,15 +74,37 @@ function safeCompareTokens(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+function extractBearerToken(req: Request): string | undefined {
+  const header = req.get('authorization');
+  if (!header) return undefined;
+  const [scheme, value] = header.split(' ');
+  if (scheme?.toLowerCase() !== 'bearer' || !value?.trim()) {
+    return undefined;
+  }
+  return value.trim();
+}
+
 /**
- * Verifies the server-managed session cookie, active tenant/user/membership state,
- * and configurable inactivity timeout.
+ * Verifies the server-managed session cookie (or Authorization Bearer fallback for
+ * cross-origin deployments where browsers restrict third-party cookies), active
+ * tenant/user/membership state, and configurable inactivity timeout.
  */
 export function createRequireAuth(config: AppConfig): RequestHandler {
   return asyncHandler(async (req: Request, res: Response, next) => {
-    const rawToken = req.cookies?.[config.auth.cookieName] as string | undefined;
+    const cookieSessionToken = req.cookies?.[config.auth.cookieName] as string | undefined;
+    const bearerSessionToken = extractBearerToken(req);
+    const rawToken =
+      cookieSessionToken && typeof cookieSessionToken === 'string'
+        ? cookieSessionToken
+        : bearerSessionToken;
+    const authViaBearer =
+      (!cookieSessionToken || typeof cookieSessionToken !== 'string') &&
+      Boolean(bearerSessionToken);
+
     if (!rawToken || typeof rawToken !== 'string') {
-      throw new UnauthorizedError('Authentication required');
+      throw new UnauthorizedError('Authentication required', {
+        reason: 'MISSING_SESSION',
+      });
     }
 
     const session = await authRepository.findSessionByRawToken(rawToken);
@@ -154,6 +177,7 @@ export function createRequireAuth(config: AppConfig): RequestHandler {
       tenant,
       session,
       tenantContext,
+      authViaBearer,
     };
 
     next();
@@ -180,6 +204,15 @@ export function createRequireCsrf(config: AppConfig): RequestHandler {
 
     const headerToken = req.get('x-csrf-token');
     const cookieToken = req.cookies?.[config.auth.csrfCookieName] as string | undefined;
+
+    if (auth.authViaBearer) {
+      if (!headerToken || !safeCompareTokens(headerToken, auth.session.csrfToken)) {
+        next(new ForbiddenError('Invalid or missing CSRF token'));
+        return;
+      }
+      next();
+      return;
+    }
 
     if (
       !headerToken ||

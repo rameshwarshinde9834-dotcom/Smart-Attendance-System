@@ -42,14 +42,31 @@ interface ApiErrorEnvelope {
 
 type ApiEnvelope<T> = ApiSuccessEnvelope<T> | ApiErrorEnvelope;
 
-const API_BASE_URL =
+const RAW_API_BASE_URL =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ??
   '/api/v1';
 
+const API_BASE_URL = RAW_API_BASE_URL.replace(/\/+$/, '');
+
+const SESSION_STORAGE_KEY = 'sa_session_bearer';
+const CSRF_STORAGE_KEY = 'sa_csrf_token';
+
 let csrfTokenMemory: string | null = null;
+let sessionTokenMemory: string | null = null;
 
 export function setCsrfToken(token: string | null): void {
   csrfTokenMemory = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(CSRF_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access restriction
+    }
+  }
 }
 
 export function getCsrfToken(): string | null {
@@ -64,6 +81,50 @@ export function getCsrfToken(): string | null {
       return decodeURIComponent(match.split('=').slice(1).join('='));
     }
   }
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(CSRF_STORAGE_KEY);
+      if (stored) {
+        csrfTokenMemory = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access restriction
+    }
+  }
+  return null;
+}
+
+export function setSessionToken(token: string | null): void {
+  sessionTokenMemory = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access restriction
+    }
+  }
+}
+
+export function getSessionToken(): string | null {
+  if (sessionTokenMemory) {
+    return sessionTokenMemory;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (stored) {
+        sessionTokenMemory = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access restriction
+    }
+  }
   return null;
 }
 
@@ -76,6 +137,11 @@ export async function apiRequest<T>(
 
   if (options.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
+  }
+
+  const bearer = getSessionToken();
+  if (bearer && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${bearer}`);
   }
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
