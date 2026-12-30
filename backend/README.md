@@ -129,7 +129,18 @@ npm run build        # Compile to dist/
 2. Set `NODE_ENV=production`, `AUTH_COOKIE_SECURE=true` (when served over HTTPS), strong `CORS_ORIGIN` values, and appropriate `LOG_LEVEL=info`.
 3. Install production dependencies and build: `npm ci && npm run build`.
 4. Run database index migrations before traffic cutover: `npm run db:migrate` (and optionally `npm run db:seed` for initial baseline setup in non-production/demo environments).
-5. Run `npm start` behind a TLS-terminating reverse proxy (Nginx, Caddy, ALB, or Cloud Run) forwarding `X-Forwarded-Proto` (`trust proxy` is enabled in `src/app.ts`) and configure `/health` and `/health/ready` health checks.
+5. Run `npm start` behind a TLS-terminating reverse proxy (Nginx, Caddy, Render, ALB, or Cloud Run) forwarding `X-Forwarded-Proto` (`trust proxy` is enabled in `src/app.ts`) and configure `/health` and `/health/ready` health checks.
+
+## Render.com Deployment (Manual Dashboard Setup)
+
+1. Connect your GitHub repository on Render as a **Web Service**:
+   - **Root Directory**: `backend`
+   - **Environment**: `Node`
+   - **Build Command**: `npm install --include=dev && npm run build` *(ensures `typescript` and `tsc-alias` are installed even when `NODE_ENV=production` is set)*
+   - **Start Command**: `npm start` (`node dist/server.js`, listens on `0.0.0.0:$PORT`)
+   - **Health Check Path**: `/health` *(or `/health/ready` to require live MongoDB ping)*
+2. Configure Render **Environment Variables** (`NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGIN`, `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_SAMESITE=none` if cross-domain, `API_PREFIX=/api/v1`, `LOG_LEVEL=info`).
+3. Keep MongoDB Atlas Network Access configured (`0.0.0.0/0`) and run `npm run db:migrate` / `npm run db:seed` against your Atlas `MONGODB_URI` once before cutover.
 
 ## Vercel Deployment (Serverless Backend + Frontend SPA)
 

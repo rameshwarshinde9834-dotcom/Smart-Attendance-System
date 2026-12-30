@@ -17,9 +17,10 @@ async function startServer(): Promise<void> {
 
   const app = createApp({ config, logger });
 
-  const server: Server = app.listen(config.port, () => {
+  const server: Server = app.listen(config.port, '0.0.0.0', () => {
     logger.info(
       {
+        host: '0.0.0.0',
         port: config.port,
         apiPrefix: config.apiPrefix,
         environment: config.nodeEnv,

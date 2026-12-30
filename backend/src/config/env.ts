@@ -91,7 +91,7 @@ export function parseConfig(rawEnv: Record<string, string | undefined>): AppConf
 
   const data = parsed.data;
   const corsOrigins = data.CORS_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter((origin) => origin.length > 0);
 
   const defaultLogLevel: LogLevel =
