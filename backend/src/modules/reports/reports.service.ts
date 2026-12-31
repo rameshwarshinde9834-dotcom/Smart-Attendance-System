@@ -1,5 +1,5 @@
 import type { TenantContext } from '@/common/tenantContext.js';
-import { BadRequestError } from '@/common/errors.js';
+import { BadRequestError, ForbiddenError } from '@/common/errors.js';
 import { scopeFilterByTenant } from '@/common/tenantContext.js';
 import { academicRepository } from '@/modules/academic/academic.repository.js';
 import { AcademicPeriodModel } from '@/modules/academic/academicPeriod.model.js';
@@ -68,6 +68,136 @@ export interface OversightSummaryRow {
   eligibleTotal: number;
   percentage: number | null;
   formattedPercentage: string;
+}
+
+export type AttendanceLevel = 'Excellent' | 'Good' | 'Average' | 'At Risk' | 'No Data';
+
+export interface AttendanceMarksCalculation {
+  totalLectures: number;
+  attendedLectures: number;
+  absentLectures: number;
+  exactPercentage: number;
+  formattedPercentage: string;
+  marks: number | null;
+  hasMarks: boolean;
+  level: AttendanceLevel;
+  isLowAttendance: boolean;
+}
+
+export const ATTENDANCE_MARKS_SCALE = [
+  { range: '0% to < 20%', min: 0, maxExclusive: 20, marks: 0 },
+  { range: '20% to < 40%', min: 20, maxExclusive: 40, marks: 1 },
+  { range: '40% to < 60%', min: 40, maxExclusive: 60, marks: 2 },
+  { range: '60% to < 80%', min: 60, maxExclusive: 80, marks: 3 },
+  { range: '80% to < 100%', min: 80, maxExclusive: 100, marks: 4 },
+  { range: 'Exactly 100%', min: 100, maxExclusive: 101, marks: 5 },
+] as const;
+
+/**
+ * Dynamically calculates attendance percentage (unrounded) and marks out of 5.
+ * Uses exact integer cross-multiplication to prevent floating-point threshold drift.
+ */
+export function calculateAttendanceMarks(
+  attendedLectures: number,
+  totalLectures: number,
+  lowAttendanceThreshold = 75,
+): AttendanceMarksCalculation {
+  if (!Number.isFinite(totalLectures) || totalLectures <= 0) {
+    return {
+      totalLectures: 0,
+      attendedLectures: 0,
+      absentLectures: 0,
+      exactPercentage: 0,
+      formattedPercentage: '0%',
+      marks: null,
+      hasMarks: false,
+      level: 'No Data',
+      isLowAttendance: false,
+    };
+  }
+
+  const safeTotal = Math.max(0, Math.floor(totalLectures));
+  const safeAttended = Math.max(0, Math.min(Math.floor(attendedLectures), safeTotal));
+  const absentLectures = safeTotal - safeAttended;
+  const exactPercentage = (safeAttended / safeTotal) * 100;
+
+  let marks = 0;
+  if (safeAttended === safeTotal) {
+    marks = 5;
+  } else if (safeAttended * 100 >= 80 * safeTotal) {
+    marks = 4;
+  } else if (safeAttended * 100 >= 60 * safeTotal) {
+    marks = 3;
+  } else if (safeAttended * 100 >= 40 * safeTotal) {
+    marks = 2;
+  } else if (safeAttended * 100 >= 20 * safeTotal) {
+    marks = 1;
+  }
+
+  const level: AttendanceLevel =
+    exactPercentage >= 80
+      ? 'Excellent'
+      : exactPercentage >= 60
+        ? 'Good'
+        : exactPercentage >= 40
+          ? 'Average'
+          : 'At Risk';
+
+  const formattedPercentage = Number.isInteger(exactPercentage)
+    ? `${exactPercentage}%`
+    : `${(Math.round(exactPercentage * 100) / 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+
+  const isLowAttendance = safeAttended * 100 < lowAttendanceThreshold * safeTotal;
+
+  return {
+    totalLectures: safeTotal,
+    attendedLectures: safeAttended,
+    absentLectures,
+    exactPercentage,
+    formattedPercentage,
+    marks,
+    hasMarks: true,
+    level,
+    isLowAttendance,
+  };
+}
+
+export interface AttendanceAndMarksFilters {
+  periodId?: string;
+  subjectId?: string;
+  classId?: string;
+  division?: string;
+  studentId?: string;
+  search?: string;
+  lowAttendanceOnly?: boolean;
+  lowAttendanceThreshold?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface AttendanceAndMarksRow extends AttendanceMarksCalculation {
+  key: string;
+  studentId: string;
+  rollNo: string;
+  studentName: string;
+  studentStatus: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  classId: string;
+  className: string;
+  division: string;
+}
+
+export interface StudentOverallMarksSummary extends AttendanceMarksCalculation {
+  studentId: string;
+  rollNo: string;
+  studentName: string;
+  studentStatus: string;
+  classId: string;
+  className: string;
+  division: string;
+  subjectsCount: number;
 }
 
 export interface OversightReportFilters {
@@ -421,11 +551,16 @@ export const reportsService = {
         .sort((a, b) => a.rollNo.localeCompare(b.rollNo))
         .map((st) => {
           const calc = calculateAttendancePercentage(st.present, st.eligible);
+          const marksCalc = calculateAttendanceMarks(st.present, st.eligible);
           return {
             ...st,
             absent: st.eligible - st.present,
             percentage: calc.percentage,
             formattedPercentage: calc.formattedPercentage,
+            marks: marksCalc.marks,
+            hasMarks: marksCalc.hasMarks,
+            level: marksCalc.level,
+            isLowAttendance: marksCalc.isLowAttendance,
           };
         }),
       disclosure: {
@@ -525,11 +660,18 @@ export const reportsService = {
 
     const students = Array.from(studentMap.values())
       .sort((a, b) => a.rollNo.localeCompare(b.rollNo))
-      .map((entry) => ({
-        ...entry,
-        absent: entry.eligible - entry.present,
-        ...calculateAttendancePercentage(entry.present, entry.eligible),
-      }));
+      .map((entry) => {
+        const marksCalc = calculateAttendanceMarks(entry.present, entry.eligible);
+        return {
+          ...entry,
+          absent: entry.eligible - entry.present,
+          ...calculateAttendancePercentage(entry.present, entry.eligible),
+          marks: marksCalc.marks,
+          hasMarks: marksCalc.hasMarks,
+          level: marksCalc.level,
+          isLowAttendance: marksCalc.isLowAttendance,
+        };
+      });
 
     const availableClasses = Array.from(
       new Map(
@@ -553,6 +695,421 @@ export const reportsService = {
       students,
       sessions: filteredSessions,
       availableClasses,
+    };
+  },
+
+  async getAttendanceAndMarksReport(
+    tenantCtx: TenantContext,
+    actor: { role: 'admin' | 'faculty'; facultyId?: string },
+    filters: AttendanceAndMarksFilters,
+  ) {
+    const threshold =
+      typeof filters.lowAttendanceThreshold === 'number' &&
+      Number.isFinite(filters.lowAttendanceThreshold)
+        ? Math.max(0, Math.min(100, filters.lowAttendanceThreshold))
+        : 75;
+
+    const [subjects, classes, allAssignments, students] = await Promise.all([
+      academicRepository.listSubjects(tenantCtx, { periodId: filters.periodId }),
+      academicRepository.listClasses(tenantCtx, { periodId: filters.periodId }),
+      facultyRepository.listAssignments(tenantCtx, {
+        periodId: filters.periodId,
+        status: 'Active',
+      }),
+      studentRepository.listStudents(tenantCtx, {
+        periodId: filters.periodId,
+      }),
+    ]);
+
+    const subjectById = new Map(subjects.map((s) => [s.id, s]));
+    const classById = new Map(classes.map((c) => [c.id, c]));
+    const studentById = new Map(students.map((st) => [st.id, st]));
+
+    let scopedAssignments = allAssignments;
+    if (actor.role === 'faculty') {
+      if (!actor.facultyId) {
+        throw new ForbiddenError('Faculty profile is required to view attendance marks');
+      }
+      scopedAssignments = allAssignments.filter((a) => a.facultyId === actor.facultyId);
+      const allowedSubjectIds = new Set(scopedAssignments.map((a) => a.subjectId));
+      const allowedClassIds = new Set(scopedAssignments.map((a) => a.classId));
+
+      if (filters.subjectId && !allowedSubjectIds.has(filters.subjectId)) {
+        throw new ForbiddenError(
+          'You are not authorized to access attendance and marks for this subject',
+        );
+      }
+      if (filters.classId && !allowedClassIds.has(filters.classId)) {
+        throw new ForbiddenError(
+          'You are not authorized to access attendance and marks for this class',
+        );
+      }
+    }
+
+    const allowedPairKeys = new Set<string>();
+    if (actor.role === 'faculty') {
+      for (const a of scopedAssignments) {
+        allowedPairKeys.add(`${a.subjectId}::${a.classId}`);
+      }
+    }
+
+    const availableSubjectIds =
+      actor.role === 'faculty'
+        ? new Set(scopedAssignments.map((a) => a.subjectId))
+        : new Set(subjects.map((s) => s.id));
+    const availableClassIds =
+      actor.role === 'faculty'
+        ? new Set(scopedAssignments.map((a) => a.classId))
+        : new Set(classes.map((c) => c.id));
+
+    const availableSubjects = subjects
+      .filter((s) => availableSubjectIds.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        department: s.department,
+        credits: s.credits,
+        plannedLectures: s.plannedLectures,
+        assignedClassIds: s.assignedClassIds ?? [],
+        status: s.status,
+      }));
+
+    const availableClasses = classes
+      .filter((c) => availableClassIds.has(c.id))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        division: c.division,
+        department: c.department,
+        academicYear: c.academicYear,
+        yearLevel: inferYearLevel(c.name, c.academicYear, c.yearLevel ?? undefined),
+      }));
+
+    const availableStudents = students
+      .filter((st) => availableClassIds.has(st.classId))
+      .sort((a, b) => a.rollNo.localeCompare(b.rollNo))
+      .map((st) => ({
+        id: st.id,
+        rollNo: st.rollNo,
+        name: st.name,
+        classId: st.classId,
+        status: st.status,
+      }));
+
+    // Build MongoDB aggregation match filters
+    const matchFilter: Record<string, unknown> = scopeFilterByTenant(tenantCtx, {});
+    if (filters.periodId) matchFilter.periodId = filters.periodId;
+    if (filters.subjectId) matchFilter.subjectId = filters.subjectId;
+    if (filters.classId) matchFilter.classId = filters.classId;
+    if (filters.startDate || filters.endDate) {
+      const dateCond: Record<string, string> = {};
+      if (filters.startDate) dateCond.$gte = filters.startDate;
+      if (filters.endDate) dateCond.$lte = filters.endDate;
+      matchFilter.date = dateCond;
+    }
+
+    if (actor.role === 'faculty') {
+      const pairOr = scopedAssignments.map((a) => ({
+        subjectId: a.subjectId,
+        classId: a.classId,
+      }));
+      if (pairOr.length === 0) {
+        return {
+          rows: [],
+          overallSummary: [],
+          subjects: availableSubjects,
+          classes: availableClasses,
+          students: availableStudents,
+          stats: {
+            totalRecords: 0,
+            totalStudents: 0,
+            totalLecturesConducted: 0,
+            averagePercentage: 0,
+            lowAttendanceCount: 0,
+            gradedCount: 0,
+            lowAttendanceThreshold: threshold,
+          },
+          gradingScale: ATTENDANCE_MARKS_SCALE,
+        };
+      }
+      matchFilter.$or = pairOr;
+    }
+
+    const recordMatchFilter: Record<string, unknown> = { ...matchFilter };
+    if (filters.studentId) {
+      recordMatchFilter.studentId = filters.studentId;
+    }
+
+    interface SessionAggDoc {
+      _id: { subjectId: string; classId: string };
+      totalLectures: number;
+    }
+    interface RecordAggDoc {
+      _id: { studentId: string; subjectId: string; classId: string };
+      attendedLectures: number;
+      recordedLectures: number;
+      rollNo: string;
+      studentName: string;
+    }
+
+    const [sessionAgg, recordAgg] = await Promise.all([
+      LectureSessionModel.aggregate<SessionAggDoc>([
+        { $match: matchFilter },
+        {
+          $group: {
+            _id: { subjectId: '$subjectId', classId: '$classId' },
+            totalLectures: { $sum: 1 },
+          },
+        },
+      ]).exec(),
+      AttendanceRecordModel.aggregate<RecordAggDoc>([
+        { $match: recordMatchFilter },
+        {
+          $group: {
+            _id: {
+              studentId: '$studentId',
+              subjectId: '$subjectId',
+              classId: '$classId',
+            },
+            attendedLectures: {
+              $sum: { $cond: [{ $eq: ['$outcome', 'Present'] }, 1, 0] },
+            },
+            recordedLectures: { $sum: 1 },
+            rollNo: { $first: '$rollNo' },
+            studentName: { $first: '$studentName' },
+          },
+        },
+      ]).exec(),
+    ]);
+
+    // Map conducted lectures per (subjectId, classId)
+    const conductedByPair = new Map<string, number>();
+    for (const s of sessionAgg) {
+      const pairKey = `${s._id.subjectId}::${s._id.classId}`;
+      conductedByPair.set(pairKey, s.totalLectures);
+    }
+
+    // Collect every active (subjectId, classId) pair in scope so zero-lecture subjects still show 0% and null marks
+    const scopePairs = new Map<string, { subjectId: string; classId: string }>();
+    const addScopePair = (subjectId: string, classId: string) => {
+      if (filters.subjectId && subjectId !== filters.subjectId) return;
+      if (filters.classId && classId !== filters.classId) return;
+      const pairKey = `${subjectId}::${classId}`;
+      if (actor.role === 'faculty' && !allowedPairKeys.has(pairKey)) return;
+      scopePairs.set(pairKey, { subjectId, classId });
+    };
+
+    for (const a of scopedAssignments) {
+      addScopePair(a.subjectId, a.classId);
+    }
+    if (actor.role === 'admin') {
+      for (const sub of subjects) {
+        for (const cId of sub.assignedClassIds ?? []) {
+          addScopePair(sub.id, cId);
+        }
+      }
+    }
+    for (const s of sessionAgg) {
+      addScopePair(s._id.subjectId, s._id.classId);
+    }
+
+    // Index student attendance records by (studentId::subjectId::classId)
+    const recordMap = new Map<string, RecordAggDoc>();
+    for (const rec of recordAgg) {
+      const key = `${rec._id.studentId}::${rec._id.subjectId}::${rec._id.classId}`;
+      recordMap.set(key, rec);
+    }
+
+    const rowMap = new Map<string, AttendanceAndMarksRow>();
+
+    const upsertRow = (
+      studentId: string,
+      rollNo: string,
+      studentName: string,
+      studentStatus: string,
+      subjectId: string,
+      classId: string,
+    ) => {
+      const cls = classById.get(classId);
+      const sub = subjectById.get(subjectId);
+      const division = cls?.division ?? '';
+      if (filters.division && filters.division !== 'All' && division !== filters.division) {
+        return;
+      }
+      if (filters.studentId && studentId !== filters.studentId) {
+        return;
+      }
+
+      const key = `${studentId}::${subjectId}::${classId}`;
+      if (rowMap.has(key)) return;
+
+      const pairKey = `${subjectId}::${classId}`;
+      const totalLectures = conductedByPair.get(pairKey) ?? 0;
+      const rec = recordMap.get(key);
+      const attendedLectures = rec?.attendedLectures ?? 0;
+      const calc = calculateAttendanceMarks(attendedLectures, totalLectures, threshold);
+
+      rowMap.set(key, {
+        key,
+        studentId,
+        rollNo,
+        studentName,
+        studentStatus,
+        subjectId,
+        subjectCode: sub?.code ?? subjectId,
+        subjectName: sub?.name ?? 'Unknown Subject',
+        classId,
+        className: cls?.name ?? classId,
+        division,
+        ...calc,
+      });
+    };
+
+    // Seed rows from active students enrolled in each scoped pair's class
+    for (const pair of scopePairs.values()) {
+      for (const st of students) {
+        if (st.classId !== pair.classId) continue;
+        if (st.status !== 'Active') continue;
+        upsertRow(st.id, st.rollNo, st.name, st.status, pair.subjectId, pair.classId);
+      }
+    }
+
+    // Preserve historical attendance rows for transferred/inactive students who have recorded attendance
+    for (const rec of recordAgg) {
+      const st = studentById.get(rec._id.studentId);
+      upsertRow(
+        rec._id.studentId,
+        st?.rollNo ?? rec.rollNo,
+        st?.name ?? rec.studentName,
+        st?.status ?? 'Active',
+        rec._id.subjectId,
+        rec._id.classId,
+      );
+    }
+
+    const searchNormalized = filters.search?.trim().toLowerCase() ?? '';
+    const allUnfilteredRows = Array.from(rowMap.values()).sort((a, b) => {
+      const rollCmp = a.rollNo.localeCompare(b.rollNo);
+      if (rollCmp !== 0) return rollCmp;
+      return a.subjectCode.localeCompare(b.subjectCode);
+    });
+
+    const rows = allUnfilteredRows.filter((row) => {
+      if (searchNormalized) {
+        const hay =
+          `${row.rollNo} ${row.studentName} ${row.subjectCode} ${row.subjectName} ${row.className}`.toLowerCase();
+        if (!hay.includes(searchNormalized)) return false;
+      }
+      if (filters.lowAttendanceOnly && !row.isLowAttendance) {
+        return false;
+      }
+      return true;
+    });
+
+    // Overall summary per student across subjects matching current filters
+    const overallStudentMap = new Map<
+      string,
+      {
+        studentId: string;
+        rollNo: string;
+        studentName: string;
+        studentStatus: string;
+        classId: string;
+        className: string;
+        division: string;
+        totalLectures: number;
+        attendedLectures: number;
+        subjectIds: Set<string>;
+      }
+    >();
+
+    for (const row of allUnfilteredRows) {
+      if (searchNormalized) {
+        const hay =
+          `${row.rollNo} ${row.studentName} ${row.subjectCode} ${row.subjectName} ${row.className}`.toLowerCase();
+        if (!hay.includes(searchNormalized)) continue;
+      }
+      const existing = overallStudentMap.get(row.studentId);
+      if (existing) {
+        existing.totalLectures += row.totalLectures;
+        existing.attendedLectures += row.attendedLectures;
+        existing.subjectIds.add(row.subjectId);
+      } else {
+        overallStudentMap.set(row.studentId, {
+          studentId: row.studentId,
+          rollNo: row.rollNo,
+          studentName: row.studentName,
+          studentStatus: row.studentStatus,
+          classId: row.classId,
+          className: row.className,
+          division: row.division,
+          totalLectures: row.totalLectures,
+          attendedLectures: row.attendedLectures,
+          subjectIds: new Set([row.subjectId]),
+        });
+      }
+    }
+
+    const overallSummary: StudentOverallMarksSummary[] = Array.from(overallStudentMap.values())
+      .sort((a, b) => a.rollNo.localeCompare(b.rollNo))
+      .map((item) => {
+        const calc = calculateAttendanceMarks(item.attendedLectures, item.totalLectures, threshold);
+        return {
+          studentId: item.studentId,
+          rollNo: item.rollNo,
+          studentName: item.studentName,
+          studentStatus: item.studentStatus,
+          classId: item.classId,
+          className: item.className,
+          division: item.division,
+          subjectsCount: item.subjectIds.size,
+          ...calc,
+        };
+      })
+      .filter((item) => !filters.lowAttendanceOnly || item.isLowAttendance);
+
+    // Aggregate high-level stats across displayed rows
+    let totalLecturesConducted = 0;
+    const seenPairs = new Set<string>();
+    let gradedPctSum = 0;
+    let gradedCount = 0;
+    let lowAttendanceCount = 0;
+
+    for (const row of rows) {
+      const pKey = `${row.subjectId}::${row.classId}`;
+      if (!seenPairs.has(pKey)) {
+        seenPairs.add(pKey);
+        totalLecturesConducted += row.totalLectures;
+      }
+      if (row.hasMarks) {
+        gradedPctSum += row.exactPercentage;
+        gradedCount += 1;
+      }
+      if (row.isLowAttendance) {
+        lowAttendanceCount += 1;
+      }
+    }
+
+    const averagePercentage =
+      gradedCount > 0 ? Math.round((gradedPctSum / gradedCount) * 100) / 100 : 0;
+
+    return {
+      rows,
+      overallSummary,
+      subjects: availableSubjects,
+      classes: availableClasses,
+      students: availableStudents,
+      stats: {
+        totalRecords: rows.length,
+        totalStudents: new Set(rows.map((r) => r.studentId)).size,
+        totalLecturesConducted,
+        averagePercentage,
+        lowAttendanceCount,
+        gradedCount,
+        lowAttendanceThreshold: threshold,
+      },
+      gradingScale: ATTENDANCE_MARKS_SCALE,
     };
   },
 

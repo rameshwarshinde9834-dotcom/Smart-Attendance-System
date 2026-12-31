@@ -23,6 +23,7 @@ export function createAttendanceRouter(config: AppConfig): Router {
     requireCsrf,
     attendanceController.correctOutcome,
   );
+  router.delete('/sessions/:id', requireAuth, requireCsrf, attendanceController.deleteSession);
 
   return router;
 }

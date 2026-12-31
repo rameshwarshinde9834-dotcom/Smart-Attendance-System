@@ -90,6 +90,8 @@ export interface DateWiseReportRow {
   formattedPercentage: string;
 }
 
+export type AttendanceLevel = 'Excellent' | 'Good' | 'Average' | 'At Risk' | 'No Data';
+
 export interface StudentWiseReportRow {
   studentId: string;
   rollNo: string;
@@ -102,6 +104,10 @@ export interface StudentWiseReportRow {
   eligible: number;
   percentage: number | null;
   formattedPercentage: string;
+  marks?: number | null;
+  hasMarks?: boolean;
+  level?: AttendanceLevel;
+  isLowAttendance?: boolean;
 }
 
 export interface OversightReportResponse {
@@ -142,6 +148,10 @@ export interface DrilldownReportResponse {
     eligibleCount: number;
     percentage: number | null;
     formattedPercentage: string;
+    marks?: number | null;
+    hasMarks?: boolean;
+    level?: AttendanceLevel;
+    isLowAttendance?: boolean;
   }>;
   sessions: LectureSession[];
   availableClasses: Array<{
@@ -149,6 +159,123 @@ export interface DrilldownReportResponse {
     name: string;
     yearLevel: 'FY' | 'SY' | 'TY';
   }>;
+}
+
+export interface AttendanceAndMarksRow {
+  key: string;
+  studentId: string;
+  rollNo: string;
+  studentName: string;
+  studentStatus: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  classId: string;
+  className: string;
+  division: string;
+  totalLectures: number;
+  attendedLectures: number;
+  absentLectures: number;
+  exactPercentage: number;
+  formattedPercentage: string;
+  marks: number | null;
+  hasMarks: boolean;
+  level: AttendanceLevel;
+  isLowAttendance: boolean;
+}
+
+export interface StudentOverallMarksSummary {
+  studentId: string;
+  rollNo: string;
+  studentName: string;
+  studentStatus: string;
+  classId: string;
+  className: string;
+  division: string;
+  subjectsCount: number;
+  totalLectures: number;
+  attendedLectures: number;
+  absentLectures: number;
+  exactPercentage: number;
+  formattedPercentage: string;
+  marks: number | null;
+  hasMarks: boolean;
+  level: AttendanceLevel;
+  isLowAttendance: boolean;
+}
+
+export interface AttendanceAndMarksResponse {
+  rows: AttendanceAndMarksRow[];
+  overallSummary: StudentOverallMarksSummary[];
+  subjects: Array<{
+    id: string;
+    code: string;
+    name: string;
+    department: string;
+    credits: number;
+    plannedLectures: number;
+    assignedClassIds: string[];
+    status: string;
+  }>;
+  classes: Array<{
+    id: string;
+    name: string;
+    division: string;
+    department: string;
+    academicYear: string;
+    yearLevel: 'FY' | 'SY' | 'TY';
+  }>;
+  students: Array<{
+    id: string;
+    rollNo: string;
+    name: string;
+    classId: string;
+    status: string;
+  }>;
+  stats: {
+    totalRecords: number;
+    totalStudents: number;
+    totalLecturesConducted: number;
+    averagePercentage: number;
+    lowAttendanceCount: number;
+    gradedCount: number;
+    lowAttendanceThreshold: number;
+  };
+  gradingScale: Array<{
+    range: string;
+    min: number;
+    maxExclusive: number;
+    marks: number;
+  }>;
+}
+
+export async function fetchAttendanceAndMarksApi(filters: {
+  periodId?: string;
+  subjectId?: string;
+  classId?: string;
+  division?: string;
+  studentId?: string;
+  search?: string;
+  lowAttendanceOnly?: boolean;
+  lowAttendanceThreshold?: number;
+  startDate?: string;
+  endDate?: string;
+}): Promise<AttendanceAndMarksResponse> {
+  const params = new URLSearchParams();
+  if (filters.periodId) params.set('periodId', filters.periodId);
+  if (filters.subjectId && filters.subjectId !== 'All') params.set('subjectId', filters.subjectId);
+  if (filters.classId && filters.classId !== 'All') params.set('classId', filters.classId);
+  if (filters.division && filters.division !== 'All') params.set('division', filters.division);
+  if (filters.studentId && filters.studentId !== 'All') params.set('studentId', filters.studentId);
+  if (filters.search?.trim()) params.set('search', filters.search.trim());
+  if (filters.lowAttendanceOnly) params.set('lowAttendanceOnly', 'true');
+  if (typeof filters.lowAttendanceThreshold === 'number') {
+    params.set('lowAttendanceThreshold', String(filters.lowAttendanceThreshold));
+  }
+  if (filters.startDate) params.set('startDate', filters.startDate);
+  if (filters.endDate) params.set('endDate', filters.endDate);
+  const qs = params.toString();
+  return apiRequest<AttendanceAndMarksResponse>(`/reports/attendance-marks${qs ? `?${qs}` : ''}`);
 }
 
 export async function fetchOversightReportApi(filters: {

@@ -100,4 +100,27 @@ export const attendanceController = {
     );
     sendSuccess(res, { session });
   }),
+
+  deleteSession: asyncHandler(async (req: Request, res: Response) => {
+    if (!req.auth) throw new UnauthorizedError('Authentication required');
+    const sessionId = req.params.id?.trim();
+    if (!sessionId) throw new BadRequestError('Session id is required');
+
+    const reasonRaw =
+      typeof req.body?.reason === 'string'
+        ? req.body.reason
+        : typeof req.query.reason === 'string'
+          ? req.query.reason
+          : undefined;
+
+    const result = await attendanceService.deleteSession(
+      req.auth.tenantContext,
+      sessionId,
+      getActor(req),
+      req.auth.membership.facultyId ?? undefined,
+      getRequestId(res),
+      reasonRaw,
+    );
+    sendSuccess(res, result);
+  }),
 };

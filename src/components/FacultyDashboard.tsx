@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -105,6 +106,14 @@ export function FacultyDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigateTo('attendance-marks')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-medium text-on-surface hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
+          >
+            <Award className="w-4 h-4 text-primary" />
+            <span>Attendance &amp; Marks</span>
+          </button>
           <button
             type="button"
             onClick={() => navigateTo('history')}

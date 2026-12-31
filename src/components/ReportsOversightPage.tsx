@@ -12,14 +12,17 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  fetchAttendanceAndMarksApi,
   fetchDrilldownReportApi,
   fetchOversightReportApi,
+  type AttendanceAndMarksResponse,
   type DrilldownReportResponse,
   type OversightReportResponse,
   type OversightSummaryRowDto,
 } from '../api/reportsAndSupportApi';
 import { useAttendance } from '../store/AttendanceContext';
 import { exportToCsv } from '../utils/attendanceMath';
+import { AttendanceLevelBadge, MarksOutOfFiveBadge } from './AttendanceMarksBadge';
 
 type ReportTab = 'overview' | 'faculty' | 'subject' | 'class' | 'date' | 'student';
 
@@ -32,6 +35,7 @@ export function ReportsOversightPage() {
     classes,
     subjects,
     faculty,
+    sessions,
     setSelectedSessionForDetailId,
     logReportExport,
   } = useAttendance();
@@ -63,6 +67,11 @@ export function ReportsOversightPage() {
   const [drilldownLoading, setDrilldownLoading] = useState(false);
   const [drilldownError, setDrilldownError] = useState<string | null>(null);
 
+  // Student Attendance & Marks sub-view state
+  const [studentViewMode, setStudentViewMode] = useState<'subject' | 'overall'>('subject');
+  const [studentMarksData, setStudentMarksData] = useState<AttendanceAndMarksResponse | null>(null);
+  const [studentMarksLoading, setStudentMarksLoading] = useState(false);
+
   useEffect(() => {
     if (!selectedPeriod) return;
     setStartDate(selectedPeriod.startDate);
@@ -93,7 +102,53 @@ export function ReportsOversightPage() {
 
   useEffect(() => {
     void loadOversight();
-  }, [selectedPeriodId, deptFilter, facultyFilter, subjectFilter, classFilter, startDate, endDate]);
+  }, [
+    selectedPeriodId,
+    deptFilter,
+    facultyFilter,
+    subjectFilter,
+    classFilter,
+    startDate,
+    endDate,
+    sessions.length,
+  ]);
+
+  useEffect(() => {
+    if (reportTab !== 'student' || !selectedPeriodId) return;
+    let cancelled = false;
+    setStudentMarksLoading(true);
+    fetchAttendanceAndMarksApi({
+      periodId: selectedPeriodId,
+      subjectId: subjectFilter !== 'All' ? subjectFilter : undefined,
+      classId: classFilter !== 'All' ? classFilter : undefined,
+      search: searchQuery.trim() || undefined,
+      lowAttendanceThreshold: institution.attendanceThresholdPercent,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+    })
+      .then((res) => {
+        if (!cancelled) setStudentMarksData(res);
+      })
+      .catch(() => {
+        // Retain graceful fallback to studentWiseRows when offline/transient
+      })
+      .finally(() => {
+        if (!cancelled) setStudentMarksLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    reportTab,
+    selectedPeriodId,
+    subjectFilter,
+    classFilter,
+    searchQuery,
+    startDate,
+    endDate,
+    institution.attendanceThresholdPercent,
+    sessions.length,
+  ]);
 
   useEffect(() => {
     if (!drilldownContext || !selectedPeriodId) {
@@ -223,6 +278,7 @@ export function ReportsOversightPage() {
         'Absent Lectures',
         'Eligible Lectures',
         'Attendance Percentage',
+        'Marks / 5',
       ];
       const rows = drilldownData.students.map((st) => [
         st.rollNo,
@@ -231,6 +287,7 @@ export function ReportsOversightPage() {
         st.absent,
         st.eligible,
         st.formattedPercentage,
+        st.hasMarks && st.marks !== null && st.marks !== undefined ? `${st.marks}/5` : 'Pending',
       ]);
       exportToCsv(`drilldown-${drilldownContext.facultyId}.csv`, headers, rows, [
         `Report: ${drilldownContext.title}`,
@@ -239,6 +296,79 @@ export function ReportsOversightPage() {
         `Generated At: ${new Date().toISOString()}`,
       ]);
       void logReportExport('Student Drill-Down Report', rows.length, filterSummary);
+      return;
+    }
+
+    if (reportTab === 'student' && studentMarksData) {
+      if (studentViewMode === 'subject') {
+        exportToCsv(
+          `student-subject-attendance-marks-${selectedPeriod?.code ?? 'report'}.csv`,
+          [
+            'Roll No.',
+            'Student Name',
+            'Subject Code',
+            'Subject Name',
+            'Class',
+            'Total Lectures',
+            'Present',
+            'Absent',
+            'Attendance %',
+            'Marks / 5',
+            'Level',
+          ],
+          studentMarksData.rows.map((r) => [
+            r.rollNo,
+            r.studentName,
+            r.subjectCode,
+            r.subjectName,
+            r.className,
+            r.totalLectures,
+            r.attendedLectures,
+            r.absentLectures,
+            r.formattedPercentage,
+            r.hasMarks && r.marks !== null ? `${r.marks}/5` : 'Pending (0 lectures)',
+            r.level,
+          ]),
+          [`Report: Student Subject-Wise Attendance & Marks`, `Filters: ${filterSummary}`],
+        );
+        void logReportExport(
+          'Student Attendance & Marks Report',
+          studentMarksData.rows.length,
+          filterSummary,
+        );
+      } else {
+        exportToCsv(
+          `student-overall-attendance-marks-${selectedPeriod?.code ?? 'report'}.csv`,
+          [
+            'Roll No.',
+            'Student Name',
+            'Class',
+            'Total Lectures',
+            'Present',
+            'Absent',
+            'Attendance %',
+            'Marks / 5',
+            'Level',
+          ],
+          studentMarksData.overallSummary.map((r) => [
+            r.rollNo,
+            r.studentName,
+            r.className,
+            r.totalLectures,
+            r.attendedLectures,
+            r.absentLectures,
+            r.formattedPercentage,
+            r.hasMarks && r.marks !== null ? `${r.marks}/5` : 'Pending (0 lectures)',
+            r.level,
+          ]),
+          [`Report: Student Overall Attendance & Marks`, `Filters: ${filterSummary}`],
+        );
+        void logReportExport(
+          'Student Overall Attendance & Marks Report',
+          studentMarksData.overallSummary.length,
+          filterSummary,
+        );
+      }
       return;
     }
 
@@ -652,6 +782,7 @@ export function ReportsOversightPage() {
                       <th className="py-3 px-5 text-right">Absent</th>
                       <th className="py-3 px-5 text-right">Total Eligible</th>
                       <th className="py-3 px-5 text-right">Attendance %</th>
+                      <th className="py-3 px-5 text-center">Marks / 5</th>
                       <th className="py-3 px-5">Threshold ({institution.attendanceThresholdPercent}%)</th>
                     </tr>
                   </thead>
@@ -674,6 +805,9 @@ export function ReportsOversightPage() {
                           <td className="py-3 px-5 text-right tabular-nums">{st.eligible}</td>
                           <td className="py-3 px-5 text-right font-mono font-semibold tabular-nums">
                             {st.formattedPercentage}
+                          </td>
+                          <td className="py-3 px-5 text-center whitespace-nowrap">
+                            <MarksOutOfFiveBadge marks={st.marks} hasMarks={st.hasMarks} />
                           </td>
                           <td className="py-3 px-5">
                             {st.percentage === null ? (
@@ -992,36 +1126,217 @@ export function ReportsOversightPage() {
                 )}
 
                 {reportTab === 'student' && (
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-surface-container-low border-b border-outline-variant text-xs font-medium text-on-surface-variant">
-                        <th className="py-3 px-5">Roll No</th>
-                        <th className="py-3 px-5">Student Name</th>
-                        <th className="py-3 px-5">Class</th>
-                        <th className="py-3 px-5 text-right">Present</th>
-                        <th className="py-3 px-5 text-right">Absent</th>
-                        <th className="py-3 px-5 text-right">Eligible</th>
-                        <th className="py-3 px-5 text-right">Attendance %</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant text-sm">
-                      {studentWiseRows.map((r) => (
-                        <tr key={r.studentId} className="hover:bg-surface-container-low/60">
-                          <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
-                            {r.rollNo}
-                          </td>
-                          <td className="py-3.5 px-5 font-medium text-on-surface">{r.name}</td>
-                          <td className="py-3.5 px-5 text-on-surface-variant">{r.className}</td>
-                          <td className="py-3.5 px-5 text-right tabular-nums">{r.present}</td>
-                          <td className="py-3.5 px-5 text-right tabular-nums text-error">{r.absent}</td>
-                          <td className="py-3.5 px-5 text-right tabular-nums">{r.eligible}</td>
-                          <td className="py-3.5 px-5 text-right font-mono font-semibold tabular-nums">
-                            {r.formattedPercentage}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="space-y-4">
+                    <div className="px-5 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="inline-flex rounded-lg border border-outline-variant p-0.5 bg-surface-container-low self-start">
+                        <button
+                          type="button"
+                          onClick={() => setStudentViewMode('subject')}
+                          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            studentViewMode === 'subject'
+                              ? 'bg-surface-container-lowest text-primary'
+                              : 'text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          Subject-Wise Attendance &amp; Marks
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStudentViewMode('overall')}
+                          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            studentViewMode === 'overall'
+                              ? 'bg-surface-container-lowest text-primary'
+                              : 'text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          Overall Attendance Summary
+                        </button>
+                      </div>
+                      <span className="text-xs text-on-surface-variant tabular-nums">
+                        {studentMarksLoading
+                          ? 'Updating attendance marks...'
+                          : studentMarksData
+                            ? `Avg: ${studentMarksData.stats.averagePercentage}% · Low (<${institution.attendanceThresholdPercent}%): ${studentMarksData.stats.lowAttendanceCount}`
+                            : `${studentWiseRows.length} students`}
+                      </span>
+                    </div>
+
+                    {studentMarksData ? (
+                      studentViewMode === 'subject' ? (
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-surface-container-low border-b border-outline-variant text-xs font-medium text-on-surface-variant">
+                              <th className="py-3 px-5">Roll No.</th>
+                              <th className="py-3 px-5">Student Name</th>
+                              <th className="py-3 px-5">Subject</th>
+                              <th className="py-3 px-5">Class</th>
+                              <th className="py-3 px-5 text-right">Total Lectures</th>
+                              <th className="py-3 px-5 text-right">Present</th>
+                              <th className="py-3 px-5 text-right">Absent</th>
+                              <th className="py-3 px-5 text-right">Attendance %</th>
+                              <th className="py-3 px-5 text-center">Marks / 5</th>
+                              <th className="py-3 px-5">Level</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-outline-variant text-sm">
+                            {studentMarksData.rows.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={10}
+                                  className="py-8 px-5 text-center text-sm text-on-surface-variant"
+                                >
+                                  No student attendance &amp; marks records match your filters.
+                                </td>
+                              </tr>
+                            ) : (
+                              studentMarksData.rows.map((r) => (
+                                <tr key={r.key} className="hover:bg-surface-container-low/60">
+                                  <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
+                                    {r.rollNo}
+                                  </td>
+                                  <td className="py-3.5 px-5 font-medium text-on-surface">
+                                    {r.studentName}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-xs text-on-surface-variant">
+                                    <span className="font-semibold text-on-surface">
+                                      {r.subjectCode}
+                                    </span>{' '}
+                                    · {r.subjectName}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-xs text-on-surface-variant">
+                                    {r.className} {r.division ? `(${r.division})` : ''}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums">
+                                    {r.totalLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums text-on-tertiary-fixed-variant font-medium">
+                                    {r.attendedLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums text-error">
+                                    {r.absentLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right font-mono font-semibold tabular-nums">
+                                    {r.formattedPercentage}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-center">
+                                    <MarksOutOfFiveBadge marks={r.marks} hasMarks={r.hasMarks} />
+                                  </td>
+                                  <td className="py-3.5 px-5">
+                                    <AttendanceLevelBadge
+                                      level={r.level}
+                                      totalLectures={r.totalLectures}
+                                    />
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      ) : (
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-surface-container-low border-b border-outline-variant text-xs font-medium text-on-surface-variant">
+                              <th className="py-3 px-5">Roll No.</th>
+                              <th className="py-3 px-5">Student Name</th>
+                              <th className="py-3 px-5">Class</th>
+                              <th className="py-3 px-5 text-right">Total Lectures</th>
+                              <th className="py-3 px-5 text-right">Present</th>
+                              <th className="py-3 px-5 text-right">Absent</th>
+                              <th className="py-3 px-5 text-right">Attendance %</th>
+                              <th className="py-3 px-5 text-center">Marks / 5</th>
+                              <th className="py-3 px-5">Level</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-outline-variant text-sm">
+                            {studentMarksData.overallSummary.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={9}
+                                  className="py-8 px-5 text-center text-sm text-on-surface-variant"
+                                >
+                                  No student summary records match your filters.
+                                </td>
+                              </tr>
+                            ) : (
+                              studentMarksData.overallSummary.map((r) => (
+                                <tr key={r.studentId} className="hover:bg-surface-container-low/60">
+                                  <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
+                                    {r.rollNo}
+                                  </td>
+                                  <td className="py-3.5 px-5 font-medium text-on-surface">
+                                    {r.studentName}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-xs text-on-surface-variant">
+                                    {r.className} {r.division ? `(${r.division})` : ''}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums">
+                                    {r.totalLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums text-on-tertiary-fixed-variant font-medium">
+                                    {r.attendedLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right tabular-nums text-error">
+                                    {r.absentLectures}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-right font-mono font-semibold tabular-nums">
+                                    {r.formattedPercentage}
+                                  </td>
+                                  <td className="py-3.5 px-5 text-center">
+                                    <MarksOutOfFiveBadge marks={r.marks} hasMarks={r.hasMarks} />
+                                  </td>
+                                  <td className="py-3.5 px-5">
+                                    <AttendanceLevelBadge
+                                      level={r.level}
+                                      totalLectures={r.totalLectures}
+                                    />
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      )
+                    ) : (
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-surface-container-low border-b border-outline-variant text-xs font-medium text-on-surface-variant">
+                            <th className="py-3 px-5">Roll No.</th>
+                            <th className="py-3 px-5">Student Name</th>
+                            <th className="py-3 px-5">Class</th>
+                            <th className="py-3 px-5 text-right">Total Lectures</th>
+                            <th className="py-3 px-5 text-right">Present</th>
+                            <th className="py-3 px-5 text-right">Absent</th>
+                            <th className="py-3 px-5 text-right">Attendance %</th>
+                            <th className="py-3 px-5 text-center">Marks / 5</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-outline-variant text-sm">
+                          {studentWiseRows.map((r) => (
+                            <tr key={r.studentId} className="hover:bg-surface-container-low/60">
+                              <td className="py-3.5 px-5 font-mono text-xs font-semibold text-primary">
+                                {r.rollNo}
+                              </td>
+                              <td className="py-3.5 px-5 font-medium text-on-surface">{r.name}</td>
+                              <td className="py-3.5 px-5 text-on-surface-variant">{r.className}</td>
+                              <td className="py-3.5 px-5 text-right tabular-nums">{r.eligible}</td>
+                              <td className="py-3.5 px-5 text-right tabular-nums text-on-tertiary-fixed-variant">
+                                {r.present}
+                              </td>
+                              <td className="py-3.5 px-5 text-right tabular-nums text-error">
+                                {r.absent}
+                              </td>
+                              <td className="py-3.5 px-5 text-right font-mono font-semibold tabular-nums">
+                                {r.formattedPercentage}
+                              </td>
+                              <td className="py-3.5 px-5 text-center">
+                                <MarksOutOfFiveBadge marks={r.marks} hasMarks={r.hasMarks} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
                 )}
               </div>
             )}

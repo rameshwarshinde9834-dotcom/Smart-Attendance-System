@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Award,
   BarChart3,
   BookOpen,
   ClipboardCheck,
@@ -39,6 +40,7 @@ const ADMIN_NAV: NavItem[] = [
 const FACULTY_NAV: NavItem[] = [
   { route: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { route: 'take-attendance', label: 'Take Attendance', icon: ClipboardCheck },
+  { route: 'attendance-marks', label: 'Attendance & Marks', icon: Award },
   { route: 'history', label: 'Session History', icon: History },
 ];
 

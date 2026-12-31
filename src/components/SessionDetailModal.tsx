@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Edit3, History, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Edit3, History, Trash2, X } from 'lucide-react';
 import { useAttendance } from '../store/AttendanceContext';
 import type { AttendanceOutcome } from '../types/attendance';
 import { calculateAttendancePercentage, formatLocalDateTime, formatUtcTimestamp } from '../utils/attendanceMath';
@@ -12,6 +12,7 @@ export function SessionDetailModal() {
     selectedSessionForDetailId,
     setSelectedSessionForDetailId,
     correctAttendanceOutcome,
+    deleteLectureSession,
   } = useAttendance();
 
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -19,6 +20,9 @@ export function SessionDetailModal() {
   const [reason, setReason] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const session = useMemo(
     () => sessions.find((s) => s.id === selectedSessionForDetailId) ?? null,
@@ -76,6 +80,20 @@ export function SessionDetailModal() {
     }
   };
 
+  const handleDeleteLecture = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    setFeedback(null);
+    try {
+      const res = await deleteLectureSession(session.id, deleteReason.trim() || undefined);
+      if (!res.ok) {
+        setFeedback({ ok: false, text: res.error ?? 'Could not delete lecture session.' });
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-4">
       <div className="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
@@ -98,18 +116,34 @@ export function SessionDetailModal() {
               Recorded by {session.facultyName} · Room: {session.room} · Status: {session.status}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedSessionForDetailId(null);
-              setEditingStudentId(null);
-              setFeedback(null);
-            }}
-            aria-label="Close session detail"
-            className="text-on-surface-variant hover:text-on-surface p-1"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {canCorrect && !confirmDeleteOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteOpen(true);
+                  setDeleteReason('');
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-medium text-error hover:bg-error-container transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete / Cancel Lecture</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedSessionForDetailId(null);
+                setEditingStudentId(null);
+                setConfirmDeleteOpen(false);
+                setFeedback(null);
+              }}
+              aria-label="Close session detail"
+              className="text-on-surface-variant hover:text-on-surface p-1"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Summary Strip */}
@@ -149,6 +183,44 @@ export function SessionDetailModal() {
                 <AlertCircle className="w-4 h-4 shrink-0" />
               )}
               <span>{feedback.text}</span>
+            </div>
+          )}
+
+          {confirmDeleteOpen && (
+            <div className="p-4 rounded-xl bg-error-container/60 border border-outline-variant space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-on-error-container">
+                  Delete / Cancel Lecture Session?
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="text-xs font-medium text-on-surface-variant hover:text-on-surface"
+                >
+                  Keep Lecture
+                </button>
+              </div>
+              <p className="text-xs text-on-surface-variant">
+                Removing this lecture permanently deletes its attendance records and automatically
+                recalculates student attendance percentages and marks.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  placeholder="Optional reason (e.g., Holiday declared / Lecture cancelled)"
+                  className="flex-1 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteLecture()}
+                  disabled={isDeleting}
+                  className="px-4 py-1.5 rounded-lg bg-error text-on-error text-xs font-semibold hover:opacity-90 disabled:opacity-60"
+                >
+                  {isDeleting ? 'Deleting...' : 'Confirm Delete & Recalculate'}
+                </button>
+              </div>
             </div>
           )}
 

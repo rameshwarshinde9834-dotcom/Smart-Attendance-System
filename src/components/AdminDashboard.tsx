@@ -19,6 +19,7 @@ import {
 } from '../api/reportsAndSupportApi';
 import { useAttendance } from '../store/AttendanceContext';
 import { calculateAttendancePercentage, exportToCsv, formatLocalDateTime } from '../utils/attendanceMath';
+import { AdminAttendancePerformanceSection } from './AdminAttendancePerformanceSection';
 
 export function AdminDashboard() {
   const {
@@ -500,6 +501,12 @@ export function AdminDashboard() {
           </button>
         </section>
       </div>
+
+      {/* Attendance Performance & Automatic Marks (Read-Only) */}
+      <AdminAttendancePerformanceSection
+        periodId={selectedPeriodId}
+        sessionsVersion={periodSessions.length}
+      />
     </div>
   );
 }

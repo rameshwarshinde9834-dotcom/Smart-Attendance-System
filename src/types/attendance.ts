@@ -12,7 +12,8 @@ export type AdminRoute =
 export type FacultyRoute =
   | 'dashboard'
   | 'take-attendance'
-  | 'history';
+  | 'history'
+  | 'attendance-marks';
 
 export type AppRoute = AdminRoute | FacultyRoute;
 

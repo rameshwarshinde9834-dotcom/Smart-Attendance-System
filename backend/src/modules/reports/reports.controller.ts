@@ -21,6 +21,19 @@ const drilldownQuerySchema = z.object({
   endDate: z.string().trim().optional(),
 });
 
+const attendanceMarksQuerySchema = z.object({
+  periodId: z.string().trim().min(1).optional(),
+  subjectId: z.string().trim().min(1).optional(),
+  classId: z.string().trim().min(1).optional(),
+  division: z.string().trim().min(1).optional(),
+  studentId: z.string().trim().min(1).optional(),
+  search: z.string().trim().max(120).optional(),
+  lowAttendanceOnly: z.enum(['true', 'false']).optional(),
+  lowAttendanceThreshold: z.coerce.number().min(0).max(100).optional(),
+  startDate: z.string().trim().optional(),
+  endDate: z.string().trim().optional(),
+});
+
 const restoreBackupSchema = z.object({
   confirmRestore: z.boolean(),
   institution: z.object({ tenantId: z.string().optional() }).passthrough().optional(),
@@ -71,6 +84,32 @@ export const reportsController = {
     const query = drilldownQuerySchema.parse(req.query);
     const drilldown = await reportsService.getDrilldownReport(req.auth.tenantContext, query);
     sendSuccess(res, drilldown);
+  }),
+
+  getAttendanceAndMarks: asyncHandler(async (req: Request, res: Response) => {
+    if (!req.auth) throw new UnauthorizedError('Authentication required');
+    const query = attendanceMarksQuerySchema.parse(req.query);
+    const role = req.auth.membership.role === 'admin' ? 'admin' : 'faculty';
+    const result = await reportsService.getAttendanceAndMarksReport(
+      req.auth.tenantContext,
+      {
+        role,
+        facultyId: req.auth.membership.facultyId ?? undefined,
+      },
+      {
+        periodId: query.periodId,
+        subjectId: query.subjectId,
+        classId: query.classId,
+        division: query.division,
+        studentId: query.studentId,
+        search: query.search,
+        lowAttendanceOnly: query.lowAttendanceOnly === 'true',
+        lowAttendanceThreshold: query.lowAttendanceThreshold,
+        startDate: query.startDate,
+        endDate: query.endDate,
+      },
+    );
+    sendSuccess(res, result);
   }),
 
   logExport: asyncHandler(async (req: Request, res: Response) => {

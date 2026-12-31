@@ -14,6 +14,7 @@ export function createReportsRouter(config: AppConfig): Router {
 
   router.get('/oversight', requireAuth, requireRole('admin'), reportsController.getOversight);
   router.get('/drilldown', requireAuth, requireRole('admin'), reportsController.getDrilldown);
+  router.get('/attendance-marks', requireAuth, reportsController.getAttendanceAndMarks);
   router.get('/backup', requireAuth, requireRole('admin'), reportsController.exportBackup);
   router.post(
     '/restore',

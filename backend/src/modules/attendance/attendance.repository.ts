@@ -262,4 +262,57 @@ export const attendanceRepository = {
     const records = await this.listRecordsForSessions(tenantCtx, [sessionId]);
     return { session: updatedSession, records };
   },
+
+  async deleteSessionAtomic(
+    tenantCtx: TenantContext,
+    sessionId: string,
+  ): Promise<{ deletedSession: LectureSessionDocument; deletedRecordsCount: number } | null> {
+    const existing = await this.findSessionById(tenantCtx, sessionId);
+    if (!existing) {
+      return null;
+    }
+
+    const sessionFilter = scopeFilterByTenant(tenantCtx, { id: sessionId });
+    const recordFilter = scopeFilterByTenant(tenantCtx, { sessionId });
+
+    // Attempt replica-set transaction first; fall back to compensating sequential deletion on standalone MongoDB
+    const mongoSession = await mongoose.startSession();
+    try {
+      let deletedRecordsCount = 0;
+      let deletedSession: LectureSessionDocument | null = null;
+
+      await mongoSession.withTransaction(async () => {
+        const recRes = await AttendanceRecordModel.deleteMany(recordFilter, {
+          session: mongoSession,
+        }).exec();
+        deletedRecordsCount = recRes.deletedCount ?? 0;
+
+        deletedSession = await LectureSessionModel.findOneAndDelete(sessionFilter, {
+          session: mongoSession,
+        }).exec();
+      });
+
+      if (deletedSession) {
+        return { deletedSession, deletedRecordsCount };
+      }
+    } catch (err) {
+      if (!isUnsupportedTransactionError(err)) {
+        await mongoSession.endSession();
+        throw err;
+      }
+    } finally {
+      await mongoSession.endSession().catch(() => undefined);
+    }
+
+    const recRes = await AttendanceRecordModel.deleteMany(recordFilter).exec();
+    const deletedSession = await LectureSessionModel.findOneAndDelete(sessionFilter).exec();
+    if (!deletedSession) {
+      return null;
+    }
+
+    return {
+      deletedSession,
+      deletedRecordsCount: recRes.deletedCount ?? 0,
+    };
+  },
 };

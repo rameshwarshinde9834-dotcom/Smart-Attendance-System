@@ -7,6 +7,7 @@ import React from 'react';
 import { AcademicSetupPage } from './components/AcademicSetupPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AppShell } from './components/AppShell';
+import { AttendanceMarksPage } from './components/AttendanceMarksPage';
 import { AuditHistoryPage } from './components/AuditHistoryPage';
 import { FacultyDashboard } from './components/FacultyDashboard';
 import { FacultyHistoryPage } from './components/FacultyHistoryPage';
@@ -68,6 +69,8 @@ function WorkspaceRouter() {
         return <TakeAttendancePage />;
       case 'history':
         return <FacultyHistoryPage />;
+      case 'attendance-marks':
+        return <AttendanceMarksPage />;
       default:
         return <FacultyDashboard />;
     }

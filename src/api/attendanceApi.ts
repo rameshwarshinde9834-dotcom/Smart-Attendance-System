@@ -62,3 +62,16 @@ export async function correctAttendanceOutcomeApi(params: {
   );
   return data.session;
 }
+
+export async function deleteLectureSessionApi(
+  sessionId: string,
+  reason?: string,
+): Promise<{ id: string; deletedRecordsCount: number }> {
+  return apiRequest<{ id: string; deletedRecordsCount: number }>(
+    `/attendance/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+  );
+}

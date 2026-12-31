@@ -459,4 +459,52 @@ export const attendanceService = {
 
     return toSessionView(updated.session, updated.records);
   },
+
+  async deleteSession(
+    tenantCtx: TenantContext,
+    sessionId: string,
+    actor: AuditActor,
+    actorFacultyId: string | undefined,
+    correlationId: string,
+    reason?: string,
+  ): Promise<{ id: string; deletedRecordsCount: number }> {
+    const existingSession = await attendanceRepository.findSessionById(tenantCtx, sessionId);
+    if (!existingSession) {
+      throw new NotFoundError('Lecture session not found');
+    }
+
+    if (actor.role === 'faculty' && existingSession.facultyId !== actorFacultyId) {
+      throw new ForbiddenError(
+        'You are not authorized to delete or cancel lectures outside your assigned sessions',
+      );
+    }
+
+    const deleted = await attendanceRepository.deleteSessionAtomic(tenantCtx, sessionId);
+    if (!deleted) {
+      throw new NotFoundError('Lecture session not found');
+    }
+
+    await auditService.recordEvent({
+      tenantId: tenantCtx.tenantId,
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role === 'admin' ? 'College Admin' : 'Faculty',
+      action: 'Lecture Cancelled',
+      entityType: 'LectureSession',
+      entityId: existingSession.id,
+      beforeSummary: `${existingSession.subjectCode} (${existingSession.className}) on ${existingSession.date}`,
+      afterSummary: `Deleted (${deleted.deletedRecordsCount} student records removed)`,
+      reason:
+        reason && reason.trim().length > 0
+          ? reason.trim()
+          : 'Lecture session deleted/cancelled; student attendance recalculated',
+      correlationId,
+      outcome: 'success',
+    });
+
+    return {
+      id: existingSession.id,
+      deletedRecordsCount: deleted.deletedRecordsCount,
+    };
+  },
 };

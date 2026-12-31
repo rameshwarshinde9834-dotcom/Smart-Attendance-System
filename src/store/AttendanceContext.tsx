@@ -10,6 +10,7 @@ import {
 } from '../api/academicApi';
 import {
   correctAttendanceOutcomeApi,
+  deleteLectureSessionApi,
   fetchAttendanceSessions,
   fetchSessionByIdempotencyKeyApi,
   submitLectureSessionApi,
@@ -207,6 +208,10 @@ interface AttendanceContextValue {
     newOutcome: 'Present' | 'Absent';
     reason: string;
   }) => Promise<ActionResult<LectureSession>>;
+  deleteLectureSession: (
+    sessionId: string,
+    reason?: string,
+  ) => Promise<ActionResult<{ id: string; deletedRecordsCount: number }>>;
 
   // Reporting, Support, Settings & Backup
   logReportExport: (
@@ -258,7 +263,12 @@ const ADMIN_ROUTES: AdminRoute[] = [
   'audit',
 ];
 
-const FACULTY_ROUTES: FacultyRoute[] = ['dashboard', 'take-attendance', 'history'];
+const FACULTY_ROUTES: FacultyRoute[] = [
+  'dashboard',
+  'take-attendance',
+  'history',
+  'attendance-marks',
+];
 
 function readRouteFromHash(role: UserRole): AppRoute {
   const hashRoute = window.location.hash.replace(/^#\/?/, '').trim() as AppRoute;
@@ -1373,6 +1383,37 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
     }
   };
 
+  const deleteLectureSession = async (
+    sessionId: string,
+    reason?: string,
+  ): Promise<ActionResult<{ id: string; deletedRecordsCount: number }>> => {
+    if (!auth.user) {
+      return { ok: false, code: 'UNAUTHORIZED', error: 'Authentication required.' };
+    }
+
+    try {
+      const result = await deleteLectureSessionApi(sessionId, reason);
+      setState((prev) => ({
+        ...prev,
+        sessions: prev.sessions.filter((s) => s.id !== sessionId),
+      }));
+      if (selectedSessionForDetailId === sessionId) {
+        setSelectedSessionForDetailId(null);
+      }
+      if (auth.user.role === 'admin') {
+        await syncAdminAuditEvents();
+      }
+      return { ok: true, data: result };
+    } catch (err) {
+      handleApiSessionFailure(err);
+      return {
+        ok: false,
+        code: err instanceof ApiError && err.status === 403 ? 'UNAUTHORIZED' : 'VALIDATION',
+        error: err instanceof ApiError ? err.message : 'Unable to delete lecture session.',
+      };
+    }
+  };
+
   const logReportExport = async (
     reportType: string,
     rowCount: number,
@@ -1541,6 +1582,7 @@ export function AttendanceProvider({ children }: { children: React.ReactNode }) 
         submitLectureSession,
         checkSessionByIdempotencyKey,
         correctAttendanceOutcome,
+        deleteLectureSession,
         logReportExport,
         submitSupportTicket,
         updateInstitutionConfig,
