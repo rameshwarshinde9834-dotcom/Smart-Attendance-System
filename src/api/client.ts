@@ -176,10 +176,34 @@ export async function apiRequest<T>(
 
   if (!response.ok || !parsed || !parsed.success) {
     const errorPayload = parsed && !parsed.success ? parsed.error : undefined;
+    let message = errorPayload?.message ?? `Request failed with status ${response.status}`;
+
+    if (
+      Array.isArray(errorPayload?.details) &&
+      errorPayload.details.length > 0 &&
+      (errorPayload.code === 'VALIDATION_ERROR' || message === 'Request validation failed')
+    ) {
+      const detailMessages = errorPayload.details
+        .map((item) => {
+          if (typeof item === 'object' && item !== null && 'message' in item) {
+            const detailObj = item as { field?: unknown; message?: unknown };
+            if (typeof detailObj.message === 'string' && detailObj.message.trim()) {
+              return detailObj.message.trim();
+            }
+          }
+          return null;
+        })
+        .filter((msg): msg is string => Boolean(msg));
+
+      if (detailMessages.length > 0) {
+        message = Array.from(new Set(detailMessages)).join('. ');
+      }
+    }
+
     throw new ApiError({
       status: response.status,
       code: errorPayload?.code ?? 'HTTP_ERROR',
-      message: errorPayload?.message ?? `Request failed with status ${response.status}`,
+      message,
       details: errorPayload?.details,
       requestId: errorPayload?.requestId,
     });

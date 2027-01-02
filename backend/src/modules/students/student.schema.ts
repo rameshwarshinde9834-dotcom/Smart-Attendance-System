@@ -4,10 +4,14 @@ export const createStudentSchema = z.object({
   rollNo: z
     .string()
     .trim()
-    .min(2, 'Roll number is required')
-    .max(40)
+    .min(1, 'Roll number is required')
+    .max(40, 'Roll number cannot exceed 40 characters')
     .transform((v) => v.toUpperCase()),
-  name: z.string().trim().min(2, 'Student name is required').max(120),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Student name must be at least 2 characters')
+    .max(120, 'Student name cannot exceed 120 characters'),
   email: z
     .string()
     .trim()
@@ -67,10 +71,10 @@ export const importStudentRowSchema = z.object({
   rollNo: z
     .string()
     .trim()
-    .min(2)
-    .max(40)
+    .min(1, 'Roll number is required')
+    .max(40, 'Roll number cannot exceed 40 characters')
     .transform((v) => v.toUpperCase()),
-  name: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(2, 'Student name must be at least 2 characters').max(120),
   email: z
     .string()
     .trim()

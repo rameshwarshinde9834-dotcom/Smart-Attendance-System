@@ -151,6 +151,22 @@ describe('Module 4: Student Roster, Lecture Attendance, Reports & Support Integr
       });
     expect(dupStu.status).toBe(409);
 
+    // Single-digit numeric roll numbers (e.g. "1") must be accepted cleanly
+    const singleDigitStu = await request(app)
+      .post('/api/v1/students')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrfToken)
+      .send({
+        rollNo: '1',
+        name: 'Sanket Walunj',
+        email: 'sanketwalunj12@gmail.com',
+        parentName: 'Ramnath',
+        parentMobile: '2546253558',
+        classId: 'cls-cse-3a',
+        periodId: 'per-2026-fall',
+      });
+    expect(singleDigitStu.status).toBe(201);
+
     // CSV preview + import with skip and update policies
     const csvText = [
       'Roll No,Name,Email,Status',

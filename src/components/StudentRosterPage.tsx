@@ -133,7 +133,10 @@ export function StudentRosterPage() {
 
   const handleSaveStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeClassId) return;
+    if (!activeClassId) {
+      setModalError('Please create or select a class division first.');
+      return;
+    }
     setIsSubmitting(true);
     setModalError(null);
     try {
@@ -596,7 +599,7 @@ export function StudentRosterPage() {
                     type="text"
                     value={sRoll}
                     onChange={(e) => setSRoll(e.target.value)}
-                    placeholder="e.g. CS2026015"
+                    placeholder="e.g. 1 or CS2026015"
                     className="w-full px-3 py-2 border border-outline-variant rounded-lg text-sm"
                   />
                 </div>
